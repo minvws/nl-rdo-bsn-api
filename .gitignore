@@ -1,0 +1,13 @@
+secrets
+.vscode
+__pycache__
+*.pyc
+.venv
+harrie-12.conf
+certs
+*.pem
+*.conf
+*.lock
+*.object
+generation
+generation

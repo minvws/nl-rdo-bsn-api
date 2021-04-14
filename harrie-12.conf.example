@@ -1,0 +1,30 @@
+[DEFAULT]
+# SBVZ/BVBSN communication settings
+# Note: the cert cannot be encrypted since the request library does not understand that.
+sbvz_cert = secrets/bsn-server-test-crt.key
+# prod, staging, dev
+sbvz_wsdl_environment = dev
+sbvz_wsdl_folder = bsn_to_name/sbvz/wsdl
+
+# Where pii_key.key and pii_salt.key are stored. These are created with `make keys`
+secrets_store = secrets
+
+# Without sending an access token as listed below, nothing is performed. These tokens are a surrogate CSRF protection.
+# The format of these tokens is free form, but at least 64 characters are expected per token. This allows you to
+# embed user or client names.
+access_token = "client1-BRBA-demo_access_token_replace_me_with_one_or_more_token"
+# Key file for zkvi
+bsn_lookup_key = secrets/zkvi.priv
+
+_priv_key_file = secrets/ec.priv
+
+pkcs_module = /usr/lib/softhsm/libsofthsm2.so
+
+hsm_pkcs_module = /usr/lib/softhsm/libsofthsm2.so
+hsm_slot_label = token
+hsm_pin_file = certs/hsm.pin
+yubi_pkcs_module = /usr/lib/softhsm/libsofthsm2.so
+yubi_pin_file = certs/hsm.pin
+yubi_slot_label = 
+yubi_key_serial = 
+use_fake_svbz_data = true

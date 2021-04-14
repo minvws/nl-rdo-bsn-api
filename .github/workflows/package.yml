@@ -1,0 +1,21 @@
+name: Create release package
+
+on:
+ create:
+   tags:
+     - v*
+
+jobs:
+  build:
+    runs-on: ubuntu-20.04
+    steps:
+      - name: Set env
+        run: echo "RELEASE_VERSION=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
+      - uses: actions/checkout@v1
+      - name: Create tar
+        run: tar -czf harrie12_${{ env.RELEASE_VERSION }}.tar.gz ./bsn_to_name ./requirements.txt ./harrie-12.conf.example ./Makefile
+      - name: Upload release tar
+        uses: actions/upload-artifact@v1
+        with:
+          name: harrie12_${{ env.RELEASE_VERSION }}
+          path: harrie12_${{ env.RELEASE_VERSION }}.tar.gz

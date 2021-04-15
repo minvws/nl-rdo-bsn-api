@@ -21,10 +21,18 @@ class BsnToNameLookup(Flask):
         sleep(4)
         return False
 
+    def _read_config(self, config_file):
+        with open(config_file) as config_file_object:
+            config.read_file(config_file_object)
+
     def configure(self, test_config):
-        from bsn_to_name.config import config
-        with open('harrie-12.conf') as config_file:
-            config.read_file(config_file)
+        # from bsn_to_name.config import config
+        config_file = '/etc/monster.conf'
+        dev_config_file = 'monster.conf'
+        if os.path.exists(config_file):
+            self._read_config(config_file)
+        else:
+            self._read_config(dev_config_file)
 
         # Overwrite any default settings during test.
         if test_config:
@@ -39,13 +47,13 @@ class BsnToNameLookup(Flask):
         token = config['DEFAULT']['access_token']
 
         if not token:
-            raise SystemError('access_tokens is not defined empty. configure it.')
+            raise SystemError('access_token is not defined empty. configure it.')
 
         if len(token) < 64:
-            raise SystemError(f'access_tokens starting with "{token[0:10]}" is too short')
+            raise SystemError(f'access_token starting with "{token[0:10]}" is too short')
 
         if len(token) > 255:
-            raise SystemError(f'access_tokens starting with "{token[0:10]}" is too long')
+            raise SystemError(f'access_token starting with "{token[0:10]}" is too long')
 
         # Do not allow the use of example access tokens in production
         banned_tokens = [
@@ -53,7 +61,7 @@ class BsnToNameLookup(Flask):
             'client2-BRBA-demo_huauds7uh20i-r921huapsoff-f0wqkpo2roihfdsh9813',
         ]
         if token in banned_tokens:
-            raise ValueError('Change the access tokens in the configuration, do not use example tokens.')
+            raise ValueError('Change the access token in the configuration, do not use example tokens.')
 
     def validate_request(self, request_data) -> Optional[Tuple[Any, int]]:
         if not self.is_valid_access_token(request_data.get('access_token', None)):
@@ -67,6 +75,24 @@ class BsnToNameLookup(Flask):
 def create_app(test_config=None):
     app = BsnToNameLookup(__name__)
     app.configure(test_config)
+
+    @app.route('/health/', methods=['GET'])
+    def health_check():  # pylint: disable=unused-variable
+        bsn_result = request_name_from_bsn(
+            "000000012",
+            2000
+        )
+        if not bsn_result:
+            return jsonify({'healthy': False, 'errors': [
+                "Failed to get bsn_result"
+            ]}), HTTPStatus.BAD_REQUEST
+
+        if not bsn_result.get("firstNames"):
+            return jsonify({'healthy': False, 'errors': [
+                "Failed to get bsn_result"
+            ]}), HTTPStatus.BAD_REQUEST
+
+        return jsonify({'healthy': True, 'errors': []}), HTTPStatus.OK
 
     @app.route('/', methods=['GET'])
     def verification_app_is_running():  # pylint: disable=unused-variable

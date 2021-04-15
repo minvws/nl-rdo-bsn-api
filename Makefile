@@ -20,7 +20,7 @@ run: venv
 	. .venv/bin/activate && FLASK_APP=harrie-12.bsn_to_name.appfactory FLASK_ENV=development ${env} python -m flask run
 
 run-prod: venv
-	. .venv/bin/activate && FLASK_APP=harrie-12.bsn_to_name..appfactory FLASK_ENV=production ${env} python -m flask run
+	. .venv/bin/activate && FLASK_APP=harrie-12.bsn_to_name.appfactory FLASK_ENV=production ${env} python -m flask run
 
 wsgi: venv
 	# Test if the wsgi file starts an app. The app.run should not be called.

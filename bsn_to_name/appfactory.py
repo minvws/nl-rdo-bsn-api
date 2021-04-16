@@ -78,10 +78,18 @@ def create_app(test_config=None):
 
     @app.route('/health/', methods=['GET'])
     def health_check():  # pylint: disable=unused-variable
-        bsn_result = request_name_from_bsn(
-            "000000012",
-            2000
-        )
+        try:
+            bsn_result = request_name_from_bsn(
+                "000000012",
+                2000,
+                False
+            )
+        # pylint: disable=broad-except
+        except Exception as error:
+            return jsonify({'healthy': False, 'errors': [
+                            "Failed to get bsn_result: {}".format(error)
+                        ]}), HTTPStatus.BAD_REQUEST
+
         if not bsn_result:
             return jsonify({'healthy': False, 'errors': [
                 "Failed to get bsn_result"
@@ -127,7 +135,8 @@ def create_app(test_config=None):
             # Add audit trail logging here
             bsn_result = request_name_from_bsn(
                 decrypted_data.get("bsn"),
-                decrypted_data.get("date_of_birth")
+                decrypted_data.get("date_of_birth"),
+                config["DEFAULT"].get("use_fake_svbz_data", "").lower() == "true"
             )
         # pylint: disable=broad-except
         except:

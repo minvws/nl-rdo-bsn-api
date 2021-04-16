@@ -17,10 +17,10 @@ clean:  ## Remove the virtual environment
 	@rm -rf .venv
 
 run: venv
-	. .venv/bin/activate && FLASK_APP=harrie-12.bsn_to_name.appfactory FLASK_ENV=development ${env} python -m flask run
+	. .venv/bin/activate && FLASK_APP=monster.bsn_to_name.appfactory FLASK_ENV=development ${env} python -m flask run
 
 run-prod: venv
-	. .venv/bin/activate && FLASK_APP=harrie-12.bsn_to_name.appfactory FLASK_ENV=production ${env} python -m flask run
+	. .venv/bin/activate && FLASK_APP=monster.bsn_to_name.appfactory FLASK_ENV=production ${env} python -m flask run
 
 wsgi: venv
 	# Test if the wsgi file starts an app. The app.run should not be called.
@@ -37,11 +37,11 @@ check: venv  ## Check for ${shell} issues, raise an error on issues.
 
 pylint: venv
 	# Do basic linting
-	. .venv/bin/activate; pylint harrie-12
+	. .venv/bin/activate; pylint monster
 
 isort: venv
 	# Do basic linting
-	. .venv/bin/activate; python3 -m isort harrie-12
+	. .venv/bin/activate; python3 -m isort monster
 
 fix: venv ## Automatically fix style issues
 	# Performing linting
@@ -52,7 +52,7 @@ fix: venv ## Automatically fix style issues
 	${MAKE} check
 
 typecheck: venv
-	. .venv/bin/activate; python3 -m mypy --ignore-missing-imports -p harrie-12
+	. .venv/bin/activate; python3 -m mypy --ignore-missing-imports -p monster
 
 pip-compile:
 	# synchronizes the .venv with the state of requirements.txt

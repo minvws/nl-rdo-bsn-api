@@ -17,24 +17,24 @@ jobs:
       - uses: actions/checkout@v1
 
       - name: prep
-        run: sudo mkdir -p /usr/local/harrie12/current/
+        run: sudo mkdir -p /usr/local/monster/current/
       - name: prep chown
-        run: sudo chown `id -u`:`id -g` /usr/local/harrie12/current/
+        run: sudo chown `id -u`:`id -g` /usr/local/monster/current/
 
       - name: copy project to run location.
-        run: cp -r ./bsn_to_name ./requirements.txt /usr/local/harrie12/current/
+        run: cp -r ./bsn_to_name ./requirements.txt /usr/local/monster/current/
 
       - name: Create env
-        run: python3 -m venv /usr/local/harrie12/current/.venv
+        run: python3 -m venv /usr/local/monster/current/.venv
 
       - name: pip3 install
-        run: cd /usr/local/harrie12/current; source .venv/bin/activate; pip install -U pip; pip install -r requirements.txt
+        run: cd /usr/local/monster/current; source .venv/bin/activate; pip install -U pip; pip install -r requirements.txt
 
       - name: Create archive
-        run: cd /usr/local/harrie12/current/; tar -czf /home/runner/work/harrie-12/harrie-12/harrie12_venv_${{ env.RELEASE_VERSION }}.tar.gz .venv
+        run: cd /usr/local/monster/current/; tar -czf /home/runner/work/monster/monster/monster_venv_${{ env.RELEASE_VERSION }}.tar.gz .venv
 
       - name: Upload venv tar
         uses: actions/upload-artifact@v1
         with:
-          name: harrie12_venv_${{ env.RELEASE_VERSION }}
-          path: harrie12_venv_${{ env.RELEASE_VERSION }}.tar.gz
+          name: monster_venv_${{ env.RELEASE_VERSION }}
+          path: monster_venv_${{ env.RELEASE_VERSION }}.tar.gz

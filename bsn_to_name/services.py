@@ -11,34 +11,31 @@ from bsn_to_name.bsn import BSNOpvragenService
 from bsn_to_name.hsm import RetrieveHSMKey
 
 FAKE_RESULT = {
-    'firstNames': {
-        'Werkelijk': 'Test_name'
-    },
-    'surname': {
-        'Werkelijk': 'Test_surname'
-    },
-    'prefixSurname': {
-        'Werkelijk': 'Test_prefix_surname'
-    }
+    'firstNames': 'Test_name',
+    'surname': 'Test_surname',
+    'prefixSurname': 'Test_prefix_surname',
+    'location': 'Amsterdam'
 }
 
-def request_name_from_bsn(bsn: str, year_of_birth: str) -> dict:
-    if config["DEFAULT"]["use_fake_svbz_data"]:
+def request_name_from_bsn(bsn: str, date_of_birth: str, use_fake_data: bool) -> dict:
+    if use_fake_data:
         return FAKE_RESULT
 
-    _BSN_SERVICE = BSNOpvragenService()
     try:
+        _BSN_SERVICE = BSNOpvragenService()
         bsn_result = _BSN_SERVICE.request(bsn)
     except ValueError as error:
         raise Exception('BSN: Failed to retrieve persoon data from BSN.') from error
 
-    if bsn_result['Geboortedatum'].Werkelijk[:4] != year_of_birth:
-        raise Exception('BSN: Failed because year of birth not identical.')
+    date_of_birth = date_of_birth.replace("-", "")
+    if bsn_result['Geboortedatum'].Werkelijk != date_of_birth:
+        raise Exception('BSN: Failed because date of birth not identical.')
 
     return {
-        'firstNames': bsn_result.get('Voornamen', ''),
-        'surname': bsn_result.get('Geslachtsnaam', ''),
-        'prefixSurname': bsn_result.get('VoorvoegselGeslachtsnaam', '')
+        'firstNames': bsn_result.get('Voornamen', {}).get("Werkelijk"),
+        'surname': bsn_result.get('Geslachtsnaam', {}).get("Werkelijk"),
+        'prefixSurname': bsn_result.get('VoorvoegselGeslachtsnaam', {}).get("Werkelijk"),
+        'location': bsn_result.get('Woonplaatsnaam', {}).get("Werkelijk")
         }
 
 def decrypt_value(value):
@@ -58,6 +55,8 @@ def decrypt_request(data):
     return out
 
 def encrypt_value(value, public_key):
+    if not value: 
+        value = ""
     box = nacl.public.SealedBox(
         nacl.public.PublicKey(public_key, encoder=HexEncoder)
     )
@@ -65,13 +64,8 @@ def encrypt_value(value, public_key):
 
 def encrypt_request(data, public_key):
     return {
-        'firstNames': {
-            'Werkelijk': encrypt_value(data["firstNames"]["Werkelijk"], public_key)
-        }, 
-        'surname': {
-            'Werkelijk': encrypt_value(data["surname"]["Werkelijk"], public_key)
-        }, 
-        'prefixSurname': {
-            'Werkelijk': encrypt_value(data["prefixSurname"]["Werkelijk"], public_key)
-        }
+        'firstNames': encrypt_value(data["firstNames"], public_key),
+        'surname': encrypt_value(data["surname"], public_key),
+        'prefixSurname': encrypt_value(data["prefixSurname"], public_key),
+        'location': encrypt_value(data["location"], public_key),
     }

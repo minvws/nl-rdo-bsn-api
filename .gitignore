@@ -3,7 +3,7 @@ secrets
 __pycache__
 *.pyc
 .venv
-harrie-12.conf
+monster.conf
 certs
 *.pem
 *.conf

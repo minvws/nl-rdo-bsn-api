@@ -32,10 +32,10 @@ def request_name_from_bsn(bsn: str, date_of_birth: str, use_fake_data: bool) -> 
         raise Exception('BSN: Failed because date of birth not identical.')
 
     return {
-        'firstNames': bsn_result.get('Voornamen', {}).get("Werkelijk"),
-        'surname': bsn_result.get('Geslachtsnaam', {}).get("Werkelijk"),
-        'prefixSurname': bsn_result.get('VoorvoegselGeslachtsnaam', {}).get("Werkelijk"),
-        'location': bsn_result.get('Woonplaatsnaam', {}).get("Werkelijk")
+        'firstNames': bsn_result['Voornamen'].Werkelijk,
+        'surname': bsn_result['Geslachtsnaam'].Werkelijk,
+        'prefixSurname': bsn_result['VoorvoegselGeslachtsnaam'].Werkelijk,
+        'location': bsn_result['Woonplaatsnaam'].Werkelijk
         }
 
 def decrypt_value(value):

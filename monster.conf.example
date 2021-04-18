@@ -13,10 +13,9 @@ secrets_store = secrets
 # The format of these tokens is free form, but at least 64 characters are expected per token. This allows you to
 # embed user or client names.
 access_token = "client1-BRBA-demo_access_token_replace_me_with_one_or_more_token"
-# Key file for zkvi
-bsn_lookup_key = secrets/zkvi.priv
 
-_priv_key_file = secrets/ec.priv
+# Key file for zkvi (EC key / also in h3)
+bsn_lookup_key = secrets/zkvi.priv
 
 pkcs_module = /usr/lib/softhsm/libsofthsm2.so
 

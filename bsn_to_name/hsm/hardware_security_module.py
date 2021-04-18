@@ -295,14 +295,16 @@ class HarrieCrypto:  # pylint: disable=too-many-instance-attributes
         self._utimaco_lock = Lock()
         self._yubikey_lock = Lock()
 
-        with self._utimaco_lock:
-            self.utimacoproc = HardwareSecurityModule.startserver(self._utimaco_in_queue,
+        if not self.yubikey_disabled:
+            with self._utimaco_lock:
+                self.utimacoproc = HardwareSecurityModule.startserver(self._utimaco_in_queue,
                                                                   self._utimaco_out_queue,
                                                                   cnf['hsm_pkcs_module'],
                                                                   get_pincode(cnf['hsm_pin_file']),
                                                                   cnf['hsm_slot_label'])
-        with self._yubikey_lock:
-            self.yubiproc = HardwareSecurityModule.startserver(self._yubikey_in_queue,
+        if not self.utimaco_disabled:
+            with self._yubikey_lock:
+                self.yubiproc = HardwareSecurityModule.startserver(self._yubikey_in_queue,
                                                                self._yubikey_out_queue,
                                                                cnf['yubi_pkcs_module'],
                                                                get_pincode(cnf['yubi_pin_file']),

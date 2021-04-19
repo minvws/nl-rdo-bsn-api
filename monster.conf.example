@@ -16,6 +16,7 @@ access_token = "client1-BRBA-demo_access_token_replace_me_with_one_or_more_token
 
 # Key file for zkvi (EC key / also in h3)
 bsn_lookup_key = secrets/zkvi.priv
+bsn_lookup_public_key = secrets/zkvi.pub
 
 pkcs_module = /usr/lib/softhsm/libsofthsm2.so
 

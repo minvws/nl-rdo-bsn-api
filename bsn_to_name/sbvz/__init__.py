@@ -10,8 +10,8 @@ from zeep.wsse.signature import Signature
 from zeep.xsd import AnySimpleType, ComplexType
 from bsn_to_name.config import config
 
-_NAMESPACE = 'ns0'
-_WSDL_DIRECTORY = 'bsn_to_name/sbvz/wsdl'
+_NAMESPACE = "ns0"
+_WSDL_DIRECTORY = "bsn_to_name/sbvz/wsdl"
 
 
 class AbstractService(ABC):
@@ -59,16 +59,22 @@ class AbstractSOAPService(AbstractService, ABC):
 
 
 class AbstractSecureSOAPService(AbstractSOAPService, ABC):
-    def __init__(self, config_section: str, wsdl_file: str, signature: Signature = None):
+    def __init__(
+        self, config_section: str, wsdl_file: str, signature: Signature = None
+    ):
         # cert & key must be combined; and according to the documentation at
-        # "https://requests.readthedocs.io/en/master/user/advanced/" cannot be encrypted (docs: "Warning
-        # The private key to your local certificate must be unencrypted. Currently, Requests does not support using
+        # "https://requests.readthedocs.io/en/master/user/advanced/"
+        # cannot be encrypted (docs: "Warning
+        # The private key to your local certificate must be unencrypted.
+        # Currently, Requests does not support using
         # encrypted keys.").
-        self.cert = config["DEFAULT"]['sbvz_cert']
+        self.cert = config["DEFAULT"]["sbvz_cert"]
         self.signature = signature
 
         super().__init__(wsdl_file)
         self.session.cert = self.cert
 
     def init_client(self):
-        self.client = Client(wsdl=self.wsdl, transport=self.transport, wsse=self.signature)
+        self.client = Client(
+            wsdl=self.wsdl, transport=self.transport, wsse=self.signature
+        )

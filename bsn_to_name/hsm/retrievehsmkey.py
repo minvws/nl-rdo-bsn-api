@@ -10,7 +10,7 @@ from bsn_to_name.hsm.hardware_security_module import HarrieCrypto
 from bsn_to_name.config import config
 
 
-class RetrieveHSMKey():
+class RetrieveHSMKey:
     def __init__(self):
         self.harriecrypto = HarrieCrypto()
 
@@ -50,38 +50,45 @@ class RetrieveHSMKey():
         kid = self._compute_key_id(dbkey)
 
         if not kid == aes_key_id:
-            raise KeyError("computed key id and label de not match for label: "
-                           "{}".format(aes_key_id))
+            raise KeyError(
+                "computed key id and label de not match for label: "
+                "{}".format(aes_key_id)
+            )
 
         return kid, dbkey
 
-    def rawkey_from_file(self, filename_ini_value: str = 'ec_priv_key_file',
-                         section: str = 'DEFAULT') -> Tuple[str, str]:
+    def rawkey_from_file(
+        self, filename_ini_value: str = "ec_priv_key_file", section: str = "DEFAULT"
+    ) -> Tuple[str, str]:
         """
         Retrieve key from file defined in config DEFAULT.
         returns the key
         """
         keyfile = config[section][filename_ini_value]
         try:
-            with open(keyfile, 'r') as infile:
+            with open(keyfile, "r") as infile:
                 rawkey = infile.read().strip()
         except IOError as error:
-            raise IOError('Fatal: {} file could not be read. '
-                          'Aborting.'.format(keyfile), error) from error
+            raise IOError(
+                "Fatal: {} file could not be read. " "Aborting.".format(keyfile), error
+            ) from error
 
         return self._compute_key_id(rawkey), rawkey
 
-    def retrieve_rawkey(self, key_id: str = None,
-                        filename: str = None) -> Tuple[str, str]:
+    def retrieve_rawkey(
+        self, key_id: str = None, filename: str = None
+    ) -> Tuple[str, str]:
         """
         Retrieve key given the key_id.
         returns the specified key.
         """
         if key_id is None:
             if filename is None:
-                raise RuntimeError("no key specifications have been identified"
-                                   " to retrieve the key. Specify either a "
-                                   "key_id or filename")
+                raise RuntimeError(
+                    "no key specifications have been identified"
+                    " to retrieve the key. Specify either a "
+                    "key_id or filename"
+                )
             return self.rawkey_from_file(filename)
 
         kid, rawkey = self._get_stored_key_from_hsm(key_id)

@@ -35,13 +35,9 @@ check: venv  ## Check for ${shell} issues, raise an error on issues.
 	# verify that all pedantic ${shell} issues are resolved.
 	. .venv/bin/activate; python3 -m black --check ./
 
-pylint: venv
+lint: venv
 	# Do basic linting
-	. .venv/bin/activate; pylint monster
-
-isort: venv
-	# Do basic linting
-	. .venv/bin/activate; python3 -m isort monster
+	. .venv/bin/activate; pylint bsn_to_name
 
 fix: venv ## Automatically fix style issues
 	# Performing linting

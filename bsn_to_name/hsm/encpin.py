@@ -1,10 +1,20 @@
 from os.path import isfile
 from os import urandom
 
-from Crypto.Protocol.KDF import PBKDF2  # nosec we use pycryptodome, not pyCrypto. Bandit false positive.
-from Crypto.Cipher.AES import new, MODE_CBC  # nosec we use pycryptodome, not pyCrypto. Bandit false positive.
-from Crypto.Hash import SHA512  # nosec we use pycryptodome, not pyCrypto. Bandit false positive.
+# fmt: off
+from Crypto.Protocol.KDF import ( # nosec we use pycryptodome
+    PBKDF2,
+)
 
+from Crypto.Cipher.AES import ( # nosec we use pycryptodome
+    new,
+    MODE_CBC,
+)
+
+from Crypto.Hash import ( # nosec we use pycryptodome
+    SHA512
+)
+# fmt: on
 
 
 def _get_salt(saltfile):
@@ -15,10 +25,10 @@ def _get_salt(saltfile):
     # Create salt file if it does not exist
     if not isfile(saltfile):
         salt = urandom(16)
-        with open(saltfile, 'wb') as file_descriptor:
+        with open(saltfile, "wb") as file_descriptor:
             file_descriptor.write(salt)
     # Get salt value from salt file
-    with open(saltfile, 'rb') as file_descriptor:
+    with open(saltfile, "rb") as file_descriptor:
         salt = file_descriptor.read()
         return salt
 
@@ -38,13 +48,13 @@ def create_pinfile(pinfilename, derived_key, pincode):
     """
     aes_iv = urandom(16)
     aeskey = new(derived_key, MODE_CBC, iv=aes_iv)
-    padlength = 16 - (len(pincode)+1 % 16)
+    padlength = 16 - (len(pincode) + 1 % 16)
     padding = urandom(padlength)
     padded_pincode = pincode + b"\0" + padding
 
     ciphertext = aeskey.encrypt(padded_pincode)
 
-    with open(pinfilename, 'wb') as file_descriptor:
+    with open(pinfilename, "wb") as file_descriptor:
         file_descriptor.write(aes_iv)
         file_descriptor.write(ciphertext)
 
@@ -53,11 +63,11 @@ def read_pinfile(pinfilename, derived_key):
     """
     Reads a pincode from an AES encrypted pinfile based on a PBKDF2 passphrase
     """
-    with open(pinfilename, 'rb') as file_descriptor:
+    with open(pinfilename, "rb") as file_descriptor:
         aes_iv = file_descriptor.read(16)
         ciphertext = file_descriptor.read()
 
     aeskey = new(derived_key, MODE_CBC, iv=aes_iv)
 
     plaintext = aeskey.decrypt(ciphertext)
-    return plaintext.split(b'\0')[0]
+    return plaintext.split(b"\0")[0]

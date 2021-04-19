@@ -1,0 +1,82 @@
+# This workflow will install Python dependencies, run tests and lint with a single version of Python
+# For more information see: https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions
+
+name: Python application
+
+on: [ push, pull_request ]
+
+jobs:
+  code-quality:
+    runs-on: ubuntu-20.04
+
+    steps:
+      - uses: actions/checkout@v2
+      - name: Set up Python 3.8
+        uses: actions/setup-python@v2
+        with:
+          python-version: 3.8
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install black
+      - name: Check linting (black)
+        run: make check
+      - name: Lint with pylint
+        run: make lint
+      - name: Audit with bandid
+        run: make audit
+  tests:
+    runs-on: ubuntu-20.04
+
+    steps:
+      - uses: actions/checkout@v2
+      - name: Set up Python 3.8
+        uses: actions/setup-python@v2
+        with:
+          python-version: 3.8
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          make venv
+          sudo apt install easy-rsa softhsm2 libsofthsm2 gnutls-bin libengine-pkcs11-openssl php
+      - name: Create softhsm
+        run: |
+          PIN=0000
+          mkdir certs
+          mkdir secrets
+          echo $PIN > certs/hsm.pin
+          echo $PIN > secrets/yubikey.pin
+          export GNUTLS_PIN=$PIN
+          export GNUTLS_SO_PIN=$PIN
+          PWD=$(pwd)
+          export SOFTHSM2_CONF=$PWD/softhsm2.conf
+          mkdir tokens
+          {
+            echo "directories.tokendir = $PWD/tokens/"
+            echo "objectstore.backend = file"
+            echo "log.level = ERROR"
+            echo "slots.removable = false"
+          } > softhsm2.conf
+          softhsm2-util --init-token --slot 0 --label token --so-pin $PIN --pin $PIN
+          TOKEN=$(p11tool --list-token-urls | grep SoftHSM | head -n 1)
+          p11tool --generate-rsa --bits 2048 --label changeme "$TOKEN" --login
+          openssl req -new -x509 -nodes -subj /CN=testCertificate -engine pkcs11 -keyform engine -key "$TOKEN;pin-value=$PIN" > hsm.pem
+          LABEL=$(openssl x509 -noout -serial -in hsm.pem | cut -d '=' -f2)
+          p11tool --set-label "$LABEL" --login "$TOKEN;object=changeme;type=public"
+          p11tool --set-label "$LABEL" --login "$TOKEN;token=token;object=changeme;type=private"
+          echo "Utimaco label: $LABEL"
+          softhsm2-util --init-token --free --label yubiemulator --so-pin $PIN --pin $PIN
+          TOKEN=$(p11tool --list-token-urls | grep yubiemulator | head -n 1)
+          p11tool --generate-rsa --bits 2048 --label "KEY MAN key" "$TOKEN" --login
+          openssl req -new -x509 -nodes -subj /CN=testCertificate -engine pkcs11 -keyform engine -key "$TOKEN;pin-value=$PIN" > yubi.pem
+          LABEL=$(openssl x509 -noout -serial -in yubi.pem | cut -d '=' -f2)
+          echo "Yubi label: $LABEL"
+      - name: Create config
+        run: cp monster.conf.example monster.conf
+      - name: Create EC keypair
+        run: |
+          mkdir -p secrets
+          php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/zkvi.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/zkvi.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
+      - name: Test with unittest
+        run: HARRIE_RUNNER=GITHUB_ACTION SOFTHSM2_CONF=$(pwd)/softhsm2.conf make test

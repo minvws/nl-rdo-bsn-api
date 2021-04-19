@@ -1,31 +1,41 @@
 from typing import Tuple, Union, List, Dict
 from functools import lru_cache
-import logging
 
 from zeep.xsd import ComplexType
 
 from bsn_to_name.sbvz import AbstractSecureSOAPService
-from bsn_to_name.bsn.models import Persoon, Adres, Resultaat, Melding, validate_bsn
+from bsn_to_name.bsn.models import Melding, Resultaat, validate_bsn
 
-_OPVRAGENPERSOONSGEGEVENS_WSDL = 'opvragenpersoonsgegevens.wsdl'
+_OPVRAGENPERSOONSGEGEVENS_WSDL = "opvragenpersoonsgegevens.wsdl"
 
 _ZOEKPADEN = [
-    ['Persoon.BSN', 'Persoon.Geboortedatum', 'Persoon.Geslachtsaanduiding', 'Adres.Huisnummer', 'Adres.Postcode'],
-    ['Persoon.BSN', 'Persoon.Geslachtsnaam', 'Persoon.Geboortedatum', 'Persoon.Geslachtsaanduiding'],
+    [
+        "Persoon.BSN",
+        "Persoon.Geboortedatum",
+        "Persoon.Geslachtsaanduiding",
+        "Adres.Huisnummer",
+        "Adres.Postcode",
+    ],
+    [
+        "Persoon.BSN",
+        "Persoon.Geslachtsnaam",
+        "Persoon.Geboortedatum",
+        "Persoon.Geslachtsaanduiding",
+    ],
 ]
 
-_NAMESPACE = 'ns0'
+_NAMESPACE = "ns0"
 
 
 def _has_all_in_paths(paths: List[str], vraag: ComplexType) -> bool:
     vraag_cursor = vraag
     for path in paths:
-        branches = path.split('.')
+        branches = path.split(".")
         for branch in branches:
             if branch not in vraag_cursor:
                 return False
             vraag_cursor = vraag_cursor[branch]
-            if vraag_cursor is None or vraag_cursor == '':
+            if vraag_cursor is None or vraag_cursor == "":
                 return False
         vraag_cursor = vraag
     return True
@@ -120,7 +130,7 @@ def _extract_afwijkingen(
 
 
 def _check_error_messages(response: ComplexType) -> None:
-    if response.Resultaat == 'G':
+    if response.Resultaat == "G":
         return
 
     messages: List[Melding] = []
@@ -134,7 +144,7 @@ def _check_error_messages(response: ComplexType) -> None:
             )
         )
         # fmt: on
-    raise ValueError(';'.join([repr(m) for m in messages]))
+    raise ValueError(";".join([repr(m) for m in messages]))
 
 
 class InvalidSearchPathException(Exception):
@@ -144,7 +154,7 @@ class InvalidSearchPathException(Exception):
             for branch in obj
             if obj[branch] is not None
             for key in obj[branch]
-            if obj[branch][key] is not None and obj[branch][key] != ''
+            if obj[branch][key] is not None and obj[branch][key] != ""
         ]
         msg = f'cannot use search path consisting of {"+".join(used)} only'
         super().__init__(msg)
@@ -177,5 +187,9 @@ class BSNOpvragenService(AbstractSecureSOAPService):
         result = self.call_api(message)
         _check_error_messages(result)
 
-        results = [t for branch in result.Antwoord for t in _extract_afwijkingen(None, result.Antwoord[branch])]
+        results = [
+            t
+            for branch in result.Antwoord
+            for t in _extract_afwijkingen(None, result.Antwoord[branch])
+        ]
         return dict(results)

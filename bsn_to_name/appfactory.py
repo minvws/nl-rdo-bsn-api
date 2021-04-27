@@ -3,93 +3,111 @@ from time import sleep
 from http import HTTPStatus
 from typing import Any, Optional, Tuple
 from flask import Flask, jsonify, request
+from flask.logging import create_logger
 from bsn_to_name.config import config
-from bsn_to_name.services import request_name_from_bsn, decrypt_request, encrypt_request
+from bsn_to_name import database
+from bsn_to_name import services
 
 
-class BsnToNameLookup(Flask):
-    """Flask Application to return name details from BSN"""
+def is_valid_access_token(access_token) -> bool:
+    """Checks if the access token from the request is valid"""
 
-    def is_valid_access_token(self, access_token) -> bool:
-        """Checks if the access token from the request is valid"""
+    if access_token == config["DEFAULT"]["access_token"]:
+        return True
 
-        if access_token == config["DEFAULT"]["access_token"]:
-            return True
+    # making brute force attacks just a bit harder and more noticeable for ops
+    sleep(4)
+    return False
 
-        # making brute force attacks just a bit harder and more noticeable for ops
-        sleep(4)
-        return False
 
-    def _read_config(self, config_file):
-        """Read and set the config file data"""
+def _read_config(config_file):
+    """Read and set the config file data"""
 
-        with open(config_file) as config_file_object:
-            config.read_file(config_file_object)
+    with open(config_file) as config_file_object:
+        config.read_file(config_file_object)
 
-    def configure(self, test_config) -> None:
-        """Configures the application and reads the config file, runs at startup"""
 
-        # from bsn_to_name.config import config
-        config_file = "/etc/monster.conf"
-        dev_config_file = "monster.conf"
-        if os.path.exists(config_file):
-            self._read_config(config_file)
-        else:
-            self._read_config(dev_config_file)
+def configure(test_config) -> None:
+    """Configures the application and reads the config file, runs at startup"""
 
-        # Overwrite any default settings during test.
-        if test_config:
-            config["DEFAULT"]["access_token"] = test_config.get("access_token")
+    # from bsn_to_name.config import config
+    config_file = "/etc/monster.conf"
+    dev_config_file = "monster.conf"
+    if os.path.exists(config_file):
+        _read_config(config_file)
+    else:
+        _read_config(dev_config_file)
 
-        self.validate_configured_access_token()
+    # Overwrite any default settings during test.
+    if test_config:
+        config["DEFAULT"]["access_token"] = test_config.get("access_token")
+        if test_config.get("db_name"):
+            config["DEFAULT"]["db_name"] = test_config.get("db_name")
 
-    def validate_configured_access_token(self) -> None:
-        """Checks if the access token is valid, runs at startup"""
+    validate_configured_access_token()
+    validate_database_connection()
 
-        token = config["DEFAULT"]["access_token"]
+    keys = ["dossier_db_key", "bsn_lookup_key"]
+    for key in keys:
+        if not os.path.exists(config["DEFAULT"][key]):
+            raise SystemError("{} is not defined. configure it.".format(key))
 
-        if not token:
-            raise SystemError("access_token is not defined empty. configure it.")
 
-        if len(token) < 64:
-            raise SystemError(
-                f'access_token starting with "{token[0:10]}" is too short'
-            )
+def validate_database_connection() -> None:
+    connection = database.connect()
+    if not connection:
+        raise SystemError("failed to connect to database")
 
-        if len(token) > 255:
-            raise SystemError(f'access_token starting with "{token[0:10]}" is too long')
+    connection.close()
 
-        # Do not allow the use of example access tokens in production
-        banned_tokens = [
-            "client1-BRBA-demo_access_token_replace_me_with_one_or_more_token",
-            "client2-BRBA-demo_huauds7uh20i-r921huapsoff-f0wqkpo2roihfdsh9813",
-        ]
-        if token in banned_tokens:
-            raise ValueError(
-                "Change the access token in the configuration, do not use example tokens."
-            )
 
-    def validate_request(self, request_data) -> Optional[Tuple[Any, int]]:
-        """Validate the current request (access token), runs for every request"""
+def validate_configured_access_token() -> None:
+    """Checks if the access token is valid, runs at startup"""
 
-        if not self.is_valid_access_token(request_data.get("access_token", None)):
-            return (
-                jsonify({"errors": ["Access token missing or undefined."]}),
-                HTTPStatus.UNAUTHORIZED,
-            )
+    token = config["DEFAULT"]["access_token"]
 
-        if not request_data:
-            return (
-                jsonify({"errors": ["Missing parameters in request"]}),
-                HTTPStatus.BAD_REQUEST,
-            )
+    if not token:
+        raise SystemError("access_token is not defined empty. configure it.")
 
-        return None
+    if len(token) < 64:
+        raise SystemError(f'access_token starting with "{token[0:10]}" is too short')
+
+    if len(token) > 255:
+        raise SystemError(f'access_token starting with "{token[0:10]}" is too long')
+
+    # Do not allow the use of example access tokens in production
+    banned_tokens = [
+        "client1-BRBA-demo_access_token_replace_me_with_one_or_more_token",
+        "client2-BRBA-demo_huauds7uh20i-r921huapsoff-f0wqkpo2roihfdsh9813",
+    ]
+    if token in banned_tokens:
+        raise ValueError(
+            "Change the access token in the configuration, do not use example tokens."
+        )
+
+
+def validate_request(request_data) -> Optional[Tuple[Any, int]]:
+    """Validate the current request (access token), runs for every request"""
+
+    if not is_valid_access_token(request_data.get("access_token", None)):
+        return (
+            jsonify({"errors": ["Access token missing or undefined."]}),
+            HTTPStatus.UNAUTHORIZED,
+        )
+
+    if not request_data:
+        return (
+            jsonify({"errors": ["Missing parameters in request"]}),
+            HTTPStatus.BAD_REQUEST,
+        )
+
+    return None
 
 
 def create_app(test_config=None):
-    app = BsnToNameLookup(__name__)
-    app.configure(test_config)
+    app = Flask(__name__)
+    configure(test_config)
+    logger = create_logger(app)
 
     @app.route("/health/", methods=["GET"])
     def health_check():  # pylint: disable=unused-variable
@@ -101,7 +119,7 @@ def create_app(test_config=None):
         """
 
         try:
-            bsn_result = request_name_from_bsn("000000012", 2000, False)
+            bsn_result = services.request_name_from_bsn("000000012", "01012000", False)
         # pylint: disable=broad-except
         except Exception as error:
             return (
@@ -134,31 +152,42 @@ def create_app(test_config=None):
 
     @app.route("/lookup", methods=["POST"])
     def lookup():  # pylint: disable=unused-variable
-        request_data = request.get_json(force=True)
 
-        # Validate access token
-        if app.validate_request(request_data):
-            # Add audit trail logging here
-            return app.validate_request(request_data)
+        request_data = request.get_json(force=True)
 
         # Unpack request data
         bsn = request_data.get("bsn")
         date_of_birth = request_data.get("date_of_birth")
         public_key = request_data.get("public_key")
+        user_email = request_data.get("user_email")
 
         # Check if required fields are set
-        if not bsn or not date_of_birth or not public_key:
+        if not bsn or not date_of_birth or not public_key or not user_email:
             return (
                 jsonify({"errors": ["Missing parameters in request"]}),
                 HTTPStatus.BAD_REQUEST,
             )
 
+        logger.info("User email %s attemped to request information", user_email)
+        services.create_audit_trail(
+            "User attemped to request information", request_data
+        )
+
+        # Validate access token
+        if validate_request(request_data):
+            logger.warning("User email %s made UNAUTHORIZED request", user_email)
+            services.create_audit_trail(
+                "UNAUTHORIZED request made",
+                request_data,
+            )
+            return validate_request(request_data)
+
         # Decrypt request_data using private key for this endpoint
         try:
-            decrypted_data = decrypt_request(
+            decrypted_data = services.decrypt_request(
                 {"bsn": bsn, "date_of_birth": date_of_birth}
             )
-        # pylint: disable=broad-except
+        # pylint: disable=bare-except
         except:
             return (
                 jsonify({"errors": ["Failed to decrypt data"]}),
@@ -167,26 +196,38 @@ def create_app(test_config=None):
 
         # Get encrypted information for this bsn
         try:
-            # Add audit trail logging here
-            bsn_result = request_name_from_bsn(
+            bsn_result = services.request_name_from_bsn(
                 decrypted_data.get("bsn"),
                 decrypted_data.get("date_of_birth"),
-                config["DEFAULT"].get("use_fake_svbz_data", "").lower() == "true",
+                config["DEFAULT"].get("use_fake_sbvz_data", "").lower() == "true",
             )
-        # pylint: disable=broad-except
+        # pylint: disable=bare-except
         except:
             return (
                 jsonify({"errors": ["Failed to lookup data"]}),
                 HTTPStatus.BAD_REQUEST,
             )
 
+        # Do additional lookup of dossier information using hash from bsn and date_of_birth
+        # This will allow the user from harrie-3 to view the vaccination history
+        # from the person receiving the vaccination
+        bsn_result["dossiers"] = services.request_dossiers_from_bsn(
+            decrypted_data.get("bsn"),
+            decrypted_data.get("date_of_birth"),
+            bsn_result.get("surname"),
+        )
+
         # Encrypt the result using provided public key from the frontend
-        out = encrypt_request(bsn_result, public_key)
+        out = services.encrypt_request(bsn_result, public_key)
         if not out:
             return (
                 jsonify({"errors": ["Failed to return results"]}),
                 HTTPStatus.BAD_REQUEST,
             )
+
+        # create a new audit trail
+        logger.info("User email %s sucessfully requested information", user_email)
+        services.create_audit_trail("successfully requested information", request_data)
 
         # Return the encrypted data
         return jsonify({"data": out, "errors": []}), HTTPStatus.OK

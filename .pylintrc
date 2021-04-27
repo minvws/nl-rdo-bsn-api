@@ -1,6 +1,4 @@
 [MASTER]
 disable=
     C0114, C0116, C0115, # missing-module-docstring
-    R0801 # duplicate classes in svbz and bsn models TODO
-
-fail-under=9.6
+    R0801 # duplicate classes in sbvz and bsn models TODO

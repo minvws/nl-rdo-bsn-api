@@ -1,7 +1,7 @@
 ifeq ($(shell uname -m),arm64)
 env = env PATH=${bin}:$$PATH /usr/bin/arch -x86_64
 else
-env = env PATH=${bin}
+env = env PATH=${bin}:$$PATH
 endif
 
 venv: .venv/.make_venv_complete
@@ -17,10 +17,10 @@ clean:  ## Remove the virtual environment
 	@rm -rf .venv
 
 run: venv
-	. .venv/bin/activate && FLASK_APP=monster.bsn_to_name.appfactory FLASK_ENV=development ${env} python -m flask run
+	. .venv/bin/activate && export FLASK_APP=bsn_to_name.appfactory && export FLASK_ENV=development && python -m flask run
 
 run-prod: venv
-	. .venv/bin/activate && FLASK_APP=monster.bsn_to_name.appfactory FLASK_ENV=production ${env} python -m flask run
+	. .venv/bin/activate && export FLASK_APP=bsn_to_name.appfactory && export FLASK_ENV=production && python -m flask run
 
 wsgi: venv
 	# Test if the wsgi file starts an app. The app.run should not be called.
@@ -72,3 +72,6 @@ test-report: venv
 testcase: venv ## Perform a single testcase, for example make testcase case=my_test
 	# add -s to pytest to see live debugging output, add --full-trace  for full tracing of errors.
 	@. .venv/bin/activate; python -m pytest -s -vvv -k ${case}
+
+keys-dev:
+	./tools/setup_keys.sh && ./tools/setup_hsm_keys.sh

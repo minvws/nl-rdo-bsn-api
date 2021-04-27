@@ -165,7 +165,7 @@ class BSNOpvragenService(AbstractSecureSOAPService):
         """
         config: a configparser.ConfigParser containing the BSN details required.
         """
-        super().__init__("bsn", _OPVRAGENPERSOONSGEGEVENS_WSDL)
+        super().__init__("DEFAULT", _OPVRAGENPERSOONSGEGEVENS_WSDL)
 
     def init_service(self):
         self.service = self.client.service.OpvragenPersoonsgegevens

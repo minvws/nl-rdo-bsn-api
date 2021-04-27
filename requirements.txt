@@ -7,3 +7,4 @@ zeep==4.0.0
 unidecode==1.1.2
 tblib==1.7.0
 flask==1.1.2
+psycopg2-binary==2.8.6

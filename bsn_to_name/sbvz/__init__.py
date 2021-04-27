@@ -68,7 +68,7 @@ class AbstractSecureSOAPService(AbstractSOAPService, ABC):
         # The private key to your local certificate must be unencrypted.
         # Currently, Requests does not support using
         # encrypted keys.").
-        self.cert = config["DEFAULT"]["sbvz_cert"]
+        self.cert = config[config_section]["sbvz_cert"]
         self.signature = signature
 
         super().__init__(wsdl_file)

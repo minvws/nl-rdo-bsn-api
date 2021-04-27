@@ -38,7 +38,8 @@ def validate_bsn(bsn: str) -> Tuple[bool, str]:
 @dataclass(frozen=True)
 class Persoon:  # pylint: disable=too-many-instance-attributes
     """
-    The Persoon object, containing the attributes that can be passed into the verify / retrieve service
+    The Persoon object, containing the attributes that
+    can be passed into the verify / retrieve service
     """
 
     # Pylint and classic dutch soap services :)
@@ -129,7 +130,8 @@ def validate_postcode(value):
 @dataclass(frozen=True)
 class Adres:
     """
-    The Adres object, containing the attributes that can be passed into the verify / retrieve service.
+    The Adres object, containing the attributes that can be
+    passed into the verify / retrieve service.
     """
 
     GemeenteVanInschrijving: str = ""  # pylint: disable=invalid-name

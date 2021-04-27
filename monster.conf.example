@@ -6,25 +6,37 @@ sbvz_cert = secrets/bsn-server-test-crt.key
 sbvz_wsdl_environment = dev
 sbvz_wsdl_folder = bsn_to_name/sbvz/wsdl
 
-# Where pii_key.key and pii_salt.key are stored. These are created with `make keys`
+# Where the keys are stored
 secrets_store = secrets
 
 # Without sending an access token as listed below, nothing is performed. These tokens are a surrogate CSRF protection.
 # The format of these tokens is free form, but at least 64 characters are expected per token. This allows you to
 # embed user or client names.
-access_token = "client1-BRBA-demo_access_token_replace_me_with_one_or_more_token"
+access_token = client1-BRBA-demo_access_token_replace_me_with_one_or_more_token
 
 # Key file for zkvi (EC key / also in h3)
 bsn_lookup_key = secrets/zkvi.priv
-bsn_lookup_public_key = secrets/zkvi.pub
 
-pkcs_module = /usr/lib/softhsm/libsofthsm2.so
+# Public key to encrypt data when writing to backend_db database, monster is not allowed to decrypt other audit trail entries only encrypt them.
+audit_db_key = secrets/audit_db_key.pub
 
-hsm_pkcs_module = /usr/lib/softhsm/libsofthsm2.so
-hsm_slot_label = token
-hsm_pin_file = certs/hsm.pin
-yubi_pkcs_module = /usr/lib/softhsm/libsofthsm2.so
-yubi_pin_file = certs/hsm.pin
-yubi_slot_label = 
-yubi_key_serial = 
-use_fake_svbz_data = true
+# Private key to decrypt dossier data from backend_db database, monster needs to return information from additional dossiers
+dossier_db_key = secrets/dossier_db_key.priv
+
+# Salt used to create a hash for dossiers
+dossier_static_salt = MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J
+
+# Development only: Allow to return mocked data and skip talking to the actual bsn endpoint
+use_fake_sbvz_data = true
+
+# Setup database connection
+db_host=localhost
+db_port=5432
+db_name=test_monster
+db_user=monster
+db_pass=monster
+
+# Logging settings
+loglevel=DEBUG
+logformat = [%%(levelname)s] [%%(asctime)-15s] (%%(threadName)-10s) %%(message)s
+loglocation=/dev/log

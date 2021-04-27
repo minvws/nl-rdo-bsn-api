@@ -1,17 +1,19 @@
+import json
 import nacl.hash
 import nacl.utils
 import nacl.secret
 import nacl.public
-from nacl.encoding import HexEncoder
 from nacl.encoding import Base64Encoder
+from nacl.encoding import HexEncoder
+from bsn_to_name import database
 from bsn_to_name.bsn import BSNOpvragenService
-from bsn_to_name.hsm.retrievehsmkey import RetrieveHSMKey
+from bsn_to_name.config import config
 
 FAKE_RESULT = {
-    "firstNames": "Test_name",
-    "surname": "Test_surname",
-    "prefixSurname": "Test_prefix_surname",
-    "location": "Amsterdam",
+    "firstNames": "Voornaam",
+    "surname": "Achternaam",
+    "prefixSurname": "Tussenvoegsel",
+    "location": "TestLocatie",
 }
 
 
@@ -37,8 +39,65 @@ def request_name_from_bsn(bsn: str, date_of_birth: str, use_fake_data: bool) -> 
     }
 
 
-def decrypt_value(value):
-    keyid, key = RetrieveHSMKey().retrieve_rawkey(filename="bsn_lookup_key")
+def request_dossiers_from_bsn(bsn: str, date_of_birth: str, surname: str) -> dict:
+    # Retrieve the key to decrypt the results from the DB
+    # Create hash for dossier
+    initial_hash = bsn + date_of_birth + surname
+    bsn_external = nacl.hash.blake2b(
+        initial_hash.encode(), key=config["DEFAULT"]["dossier_static_salt"].encode()
+    ).decode()
+
+    out = []
+
+    # Connect to database
+    with database.connect().cursor() as cursor:
+        # fmt: off
+        sql = (
+            'SELECT bsn_external, lot_number, vaccine_name, ' #nosec
+            'first_vaccination, second_vaccination, notes '
+            'FROM public.dossiers '
+            "WHERE bsn_external='{0}' ".format(bsn_external)
+        )
+        # fmt: on
+        cursor.execute(sql)
+
+        # Fetch the results from the DB
+        for dossier in cursor.fetchall():
+            lot_number = dossier[1]
+            vaccine_name = dossier[2]
+            first_vaccination = dossier[3]
+            second_vaccination = dossier[4]
+            notes = dossier[5]
+
+            # Decrypt notes
+            if notes:
+                notes = decrypt_value(notes, "dossier_db_key")
+
+            if second_vaccination:
+                second_vaccination = str(second_vaccination)
+            out.append(
+                {
+                    "lot_number": lot_number,
+                    "vaccine_name": vaccine_name,
+                    "first_vaccination": str(first_vaccination),
+                    "second_vaccination": second_vaccination,
+                    "notes": notes,
+                }
+            )
+
+    return out
+
+
+def rawkey_from_file(filename_ini_value: str = "bsn_lookup_key"):
+    keyfile = config["DEFAULT"][filename_ini_value]
+    with open(keyfile, "r") as infile:
+        rawkey = infile.read().strip()
+
+    return rawkey
+
+
+def decrypt_value(value, key_name="bsn_lookup_key"):
+    key = rawkey_from_file(key_name)
     key = nacl.public.PrivateKey(key, encoder=Base64Encoder)
     box = nacl.public.SealedBox(key)
     value_decrypted = box.decrypt(value, encoder=Base64Encoder)
@@ -57,10 +116,10 @@ def decrypt_request(data):
     return out
 
 
-def encrypt_value(value, public_key):
+def encrypt_value(value, public_key, encoding=HexEncoder):
     if not value:
         value = ""
-    box = nacl.public.SealedBox(nacl.public.PublicKey(public_key, encoder=HexEncoder))
+    box = nacl.public.SealedBox(nacl.public.PublicKey(public_key, encoder=encoding))
     return box.encrypt(value.encode(), encoder=HexEncoder).decode("utf-8")
 
 
@@ -70,4 +129,22 @@ def encrypt_request(data, public_key):
         "surname": encrypt_value(data["surname"], public_key),
         "prefixSurname": encrypt_value(data["prefixSurname"], public_key),
         "location": encrypt_value(data["location"], public_key),
+        "dossiers": encrypt_value(json.dumps(data["dossiers"]), public_key),
     }
+
+
+def create_audit_trail(event, request_data):
+    user_email = request_data.get("user_email")
+    request_data["event"] = event
+    key = rawkey_from_file("audit_db_key")
+    request_data = str(request_data)
+    request_data = encrypt_value(request_data, key, Base64Encoder)
+    with database.connect().cursor() as cursor:
+        # fmt: off
+        sql = (
+            'INSERT INTO public.bsn_name_audit_log '
+            '(user_email, request) '
+            'VALUES (%s, %s)'
+        )
+        # fmt: on
+        cursor.execute(sql, [user_email, str(request_data)])

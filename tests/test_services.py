@@ -1,9 +1,95 @@
+import json
 import pytest
+import nacl.hash
+import nacl.utils
+import nacl.secret
+import nacl.public
+from bsn_to_name import database
 from bsn_to_name.appfactory import create_app
+from nacl.encoding import HexEncoder
+from nacl.encoding import Base64Encoder
 
 TEST_ACCESS_TOKEN = (
     "test_access_token__test_access_token__test_access_token__test_access_token"
 )
+
+
+def get_test_rawkey_from_file(keyfile):
+    with open(keyfile, "r") as infile:
+        rawkey = infile.read().strip()
+
+    return rawkey
+
+
+def decrypt_test_value(value, private_key):
+    box = nacl.public.SealedBox(private_key)
+    value_decrypted = box.decrypt(value, encoder=HexEncoder)
+    return (
+        value_decrypted.decode()
+        if isinstance(value_decrypted, bytes)
+        else value_decrypted
+    )
+
+
+def create_test_dossier_entry(
+    bsn_external, first_vaccination, second_vaccination, vaccine_name, lot_number, notes
+):
+    connection = database.connect(
+        database_name="test_monster", user="postgres", password="postgres"
+    )
+    with connection.cursor() as cursor:
+        columns = [
+            "bsn_external",
+            "first_vaccination",
+            "second_vaccination",
+            "vaccine_name",
+            "lot_number",
+            "notes",
+        ]
+        values = [
+            bsn_external,
+            first_vaccination,
+            second_vaccination,
+            vaccine_name,
+            lot_number,
+            notes,
+        ]
+        # fmt: off
+        sql = (
+                "INSERT INTO public.dossiers " # nosec test method
+                "({}) VALUES ({})".format(
+                    ", ".join(columns),
+                    ', '.join(['%s'] * len(columns))
+                )
+            )
+        # fmt: on
+        cursor.execute(sql, values)
+
+
+def encrypt_test_value(value, public_key):
+    box = nacl.public.SealedBox(public_key)
+    return box.encrypt(value.encode(), encoder=Base64Encoder).decode("utf-8")
+
+
+def get_audit_trails():
+    connection = database.connect(
+        database_name="test_monster", user="postgres", password="postgres"
+    )
+    connection.set_session(autocommit=True)
+    out = []
+    with connection.cursor() as cursor:
+        # fmt: off
+        sql = (
+            'SELECT user_email, request, created_at FROM public.bsn_name_audit_log'
+        )
+        # fmt: on
+        cursor.execute(sql)
+        for user_email, request, created_at in cursor.fetchall():
+            out.append(
+                {"user_email": user_email, "request": request, "created_at": created_at}
+            )
+
+    return out
 
 
 def test_verification_app_is_running(client):
@@ -40,78 +126,253 @@ def test_validate_configured_access_token():
         )
 
 
-def test_validate_request(client):
+def test_validate_request(client, test_db):
     # Testing if partial token fails
     response = client.post(
         "/lookup",
         json={
+            "bsn": "something",
+            "date_of_birth": "something",
+            "public_key": "something",
+            "user_email": "testgebruiker@rijksoverheid.nl",
             "access_token": "st_access_token__test_access_token__test_access_to",
         },
     )
     json_data = response.get_json()
     assert json_data == {"errors": ["Access token missing or undefined."]}
 
+    # This should log new audit trail to the database
+    audit_trails = get_audit_trails()
+    assert audit_trails[0]["user_email"] == "testgebruiker@rijksoverheid.nl"
+    assert audit_trails[0]["request"]
+    assert audit_trails[0]["created_at"]
+
     # Testing if missing or undefined token fails
     response = client.post(
         "/lookup",
         json={
+            "bsn": "something",
+            "date_of_birth": "something",
+            "public_key": "something",
+            "user_email": "testgebruiker@rijksoverheid.nl",
             "access_token": None,
         },
     )
     json_data = response.get_json()
     assert json_data == {"errors": ["Access token missing or undefined."]}
 
+    # This should log new audit trail to the database
+    audit_trails = get_audit_trails()
+    assert audit_trails[1]["user_email"] == "testgebruiker@rijksoverheid.nl"
+    assert audit_trails[1]["request"]
+    assert audit_trails[1]["created_at"]
+
     # Testing correct token passes
     response = client.post(
         "/lookup",
         json={
-            "access_token": TEST_ACCESS_TOKEN,
-        },
-    )
-    json_data = response.get_json()
-    assert json_data == {"errors": ["Missing parameters in request"]}
-
-
-def test_required_fields(client):
-    response = client.post(
-        "/lookup",
-        json={
-            "access_token": TEST_ACCESS_TOKEN,
-        },
-    )
-    json_data = response.get_json()
-    assert json_data == {"errors": ["Missing parameters in request"]}
-
-    response = client.post(
-        "/lookup",
-        json={
-            "bsn": "something",
-            "date_of_birth": "something",
-            "access_token": TEST_ACCESS_TOKEN,
-        },
-    )
-    json_data = response.get_json()
-    assert json_data == {"errors": ["Missing parameters in request"]}
-
-    response = client.post(
-        "/lookup",
-        json={
-            "bsn": "something",
-            "public_key": "something",
-            "access_token": TEST_ACCESS_TOKEN,
-        },
-    )
-    json_data = response.get_json()
-    assert json_data == {"errors": ["Missing parameters in request"]}
-
-    response = client.post(
-        "/lookup",
-        json={
             "bsn": "something",
             "date_of_birth": "something",
             "public_key": "something",
+            "user_email": "testgebruiker@rijksoverheid.nl",
             "access_token": TEST_ACCESS_TOKEN,
         },
     )
     json_data = response.get_json()
     assert json_data == {"errors": ["Failed to decrypt data"]}
+
+    # This should log new audit trail to the database
+    audit_trails = get_audit_trails()
+    assert audit_trails[2]["user_email"] == "testgebruiker@rijksoverheid.nl"
+    assert audit_trails[2]["request"]
+    assert audit_trails[2]["created_at"]
+
+
+def test_required_fields(client, test_db):
+    response = client.post(
+        "/lookup",
+        json={
+            "access_token": TEST_ACCESS_TOKEN,
+        },
+    )
+    json_data = response.get_json()
+    assert json_data == {"errors": ["Missing parameters in request"]}
+    audit_trails = get_audit_trails()
+    assert not audit_trails
+
+    response = client.post(
+        "/lookup",
+        json={
+            "bsn": "something",
+            "date_of_birth": "something",
+            "access_token": TEST_ACCESS_TOKEN,
+        },
+    )
+    json_data = response.get_json()
+    assert json_data == {"errors": ["Missing parameters in request"]}
+    audit_trails = get_audit_trails()
+    assert not audit_trails
+
+    response = client.post(
+        "/lookup",
+        json={
+            "bsn": "something",
+            "public_key": "something",
+            "access_token": TEST_ACCESS_TOKEN,
+        },
+    )
+    json_data = response.get_json()
+    assert json_data == {"errors": ["Missing parameters in request"]}
+    audit_trails = get_audit_trails()
+    assert not audit_trails
+
+    response = client.post(
+        "/lookup",
+        json={
+            "bsn": "something",
+            "date_of_birth": "something",
+            "public_key": "something",
+            "user_email": "testgebruiker@rijksoverheid.nl",
+            "access_token": TEST_ACCESS_TOKEN,
+        },
+    )
+    json_data = response.get_json()
+    assert json_data == {"errors": ["Failed to decrypt data"]}
+
+    # This should log new audit trail to the database
+    audit_trails = get_audit_trails()
+    assert audit_trails[0]["user_email"] == "testgebruiker@rijksoverheid.nl"
+    assert audit_trails[0]["request"]
+    assert audit_trails[0]["created_at"]
+
+
+def test_lookup_bsn(client, test_db):
+    private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
+    private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
+    public_key = private_key.public_key
+
+    frontend_private_key = nacl.public.PrivateKey.generate()
+    frontend_public_key = frontend_private_key.public_key
+
+    response = client.post(
+        "/lookup",
+        json={
+            "bsn": encrypt_test_value("000000012", public_key),
+            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "public_key": bytes(frontend_public_key).hex(),
+            "user_email": "testgebruiker@rijksoverheid.nl",
+            "access_token": TEST_ACCESS_TOKEN,
+        },
+    )
+    json_data = response.get_json()
+
+    data = json_data.get("data")
+
+    assert data
+    assert data.get("firstNames")
+    assert data.get("prefixSurname")
+    assert data.get("surname")
+    assert data.get("location")
+    assert not data.get("errors")
+
+    # Data should be encrypted
+    assert data.get("firstNames") != "Voornaam"
+    assert data.get("surname") != "Achternaam"
+    assert data.get("prefixSurname") != "Tussenvoegsel"
+    assert data.get("dossiers") != []
+
+    assert decrypt_test_value(data["firstNames"], frontend_private_key) == "Voornaam"
+    assert decrypt_test_value(data["surname"], frontend_private_key) == "Achternaam"
+    assert decrypt_test_value(data["dossiers"], frontend_private_key) == "[]"
+    assert (
+        decrypt_test_value(data["prefixSurname"], frontend_private_key)
+        == "Tussenvoegsel"
+    )
+    assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
+
+
+def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
+    # Make a hash
+    initial_hash = "00000001201051970Achternaam"
+    bsn_external = nacl.hash.blake2b(
+        initial_hash.encode(), key=test_config["dossier_static_salt"].encode()
+    ).decode()
+
+    dossiers_private_key = get_test_rawkey_from_file("secrets/dossier_db_key.priv")
+    dossiers_private_key = nacl.public.PrivateKey(
+        dossiers_private_key, encoder=Base64Encoder
+    )
+    dossiers_public_key = dossiers_private_key.public_key
+
+    # Make an existing test dossier
+    create_test_dossier_entry(
+        bsn_external,
+        "2021-04-26",
+        None,
+        "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+        "EJ6795",
+        encrypt_test_value("This is a test note", dossiers_public_key),
+    )
+
+    private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
+    private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
+    public_key = private_key.public_key
+
+    frontend_private_key = nacl.public.PrivateKey.generate()
+    frontend_public_key = frontend_private_key.public_key
+
+    response = client.post(
+        "/lookup",
+        json={
+            "bsn": encrypt_test_value("000000012", public_key),
+            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "public_key": bytes(frontend_public_key).hex(),
+            "user_email": "testgebruiker@rijksoverheid.nl",
+            "access_token": TEST_ACCESS_TOKEN,
+        },
+    )
+
+    json_data = response.get_json()
+    data = json_data.get("data")
+
+    assert data
+    assert data.get("firstNames")
+    assert data.get("prefixSurname")
+    assert data.get("surname")
+    assert data.get("location")
+    assert not data.get("errors")
+
+    # Data should be encrypted
+    assert data.get("firstNames") != "Voornaam"
+    assert data.get("surname") != "Achternaam"
+    assert data.get("prefixSurname") != "Tussenvoegsel"
+    assert data.get("dossiers") != str(
+        [
+            {
+                "lot_number": "EJ6795",
+                "vaccine_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+                "first_vaccination": "2021-04-26",
+                "second_vaccination": None,
+                "notes": "This is a test key",
+            }
+        ]
+    )
+
+    assert decrypt_test_value(data["firstNames"], frontend_private_key) == "Voornaam"
+    assert decrypt_test_value(data["surname"], frontend_private_key) == "Achternaam"
+    assert (
+        decrypt_test_value(data["prefixSurname"], frontend_private_key)
+        == "Tussenvoegsel"
+    )
+    assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
+    assert decrypt_test_value(data["dossiers"], frontend_private_key) == json.dumps(
+        [
+            {
+                "lot_number": "EJ6795",
+                "vaccine_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
+                "first_vaccination": "2021-04-26",
+                "second_vaccination": None,
+                "notes": "This is a test note",
+            }
+        ]
+    )

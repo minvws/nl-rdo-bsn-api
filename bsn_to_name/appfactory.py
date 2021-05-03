@@ -12,7 +12,7 @@ from bsn_to_name import services
 def is_valid_access_token(access_token) -> bool:
     """Checks if the access token from the request is valid"""
 
-    if access_token == config["DEFAULT"]["access_token"]:
+    if access_token == config["DEFAULT"]["ACCESS_TOKEN"]:
         return True
 
     # making brute force attacks just a bit harder and more noticeable for ops
@@ -40,14 +40,14 @@ def configure(test_config) -> None:
 
     # Overwrite any default settings during test.
     if test_config:
-        config["DEFAULT"]["access_token"] = test_config.get("access_token")
-        if test_config.get("db_name"):
-            config["DEFAULT"]["db_name"] = test_config.get("db_name")
+        config["DEFAULT"]["ACCESS_TOKEN"] = test_config.get("ACCESS_TOKEN")
+        if test_config.get("DB_NAME"):
+            config["DEFAULT"]["DB_NAME"] = test_config.get("DB_NAME")
 
     validate_configured_access_token()
     validate_database_connection()
 
-    keys = ["dossier_db_key", "bsn_lookup_key"]
+    keys = ["DOSSIER_DB_KEY", "BSN_LOOKUP_KEY"]
     for key in keys:
         if not os.path.exists(config["DEFAULT"][key]):
             raise SystemError("{} is not defined. configure it.".format(key))
@@ -64,20 +64,20 @@ def validate_database_connection() -> None:
 def validate_configured_access_token() -> None:
     """Checks if the access token is valid, runs at startup"""
 
-    token = config["DEFAULT"]["access_token"]
+    token = config["DEFAULT"]["ACCESS_TOKEN"]
 
     if not token:
-        raise SystemError("access_token is not defined empty. configure it.")
+        raise SystemError("ACCESS_TOKEN is not defined empty. configure it.")
 
     if len(token) < 64:
-        raise SystemError(f'access_token starting with "{token[0:10]}" is too short')
+        raise SystemError(f'ACCESS_TOKEN starting with "{token[0:10]}" is too short')
 
     if len(token) > 255:
-        raise SystemError(f'access_token starting with "{token[0:10]}" is too long')
+        raise SystemError(f'ACCESS_TOKEN starting with "{token[0:10]}" is too long')
 
     # Do not allow the use of example access tokens in production
     banned_tokens = [
-        "client1-BRBA-demo_access_token_replace_me_with_one_or_more_token",
+        "client1-BRBA-demo_ACCESS_TOKEN_replace_me_with_one_or_more_token",
         "client2-BRBA-demo_huauds7uh20i-r921huapsoff-f0wqkpo2roihfdsh9813",
     ]
     if token in banned_tokens:
@@ -89,7 +89,7 @@ def validate_configured_access_token() -> None:
 def validate_request(request_data) -> Optional[Tuple[Any, int]]:
     """Validate the current request (access token), runs for every request"""
 
-    if not is_valid_access_token(request_data.get("access_token", None)):
+    if not is_valid_access_token(request_data.get("ACCESS_TOKEN", None)):
         return (
             jsonify({"errors": ["Access token missing or undefined."]}),
             HTTPStatus.UNAUTHORIZED,
@@ -199,7 +199,7 @@ def create_app(test_config=None):
             bsn_result = services.request_name_from_bsn(
                 decrypted_data.get("bsn"),
                 decrypted_data.get("date_of_birth"),
-                config["DEFAULT"].get("use_fake_sbvz_data", "").lower() == "true",
+                config["DEFAULT"].get("USE_FAKE_SBVZ_DATA", "").lower() == "true",
             )
         # pylint: disable=bare-except
         except:

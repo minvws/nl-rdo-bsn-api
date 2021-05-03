@@ -9,10 +9,10 @@ def test_config():
     # Creates a config that looks like a normal user.
 
     return {
-        "use_fake_sbvz_data": True,
-        "bsn_lookup_key": "secrets/zkvi.priv",
-        "db_name": "test_monster",
-        "dossier_static_salt": "aaaaaaaaaaaaaaaa",
+        "USE_FAKE_SBVZ_DATA": True,
+        "BSN_LOOKUP_KEY": "secrets/zkvi.priv",
+        "DB_NAME": "test_monster",
+        "DOSSIER_STATIC_SALT": "aaaaaaaaaaaaaaaa",
     }
 
 
@@ -20,10 +20,10 @@ def test_config():
 def client(test_config):
     app = create_app(
         {
-            "access_token": "test_access_token__test_access_token__test_access_token__test_access_token",
-            "use_fake_sbvz_data": test_config["use_fake_sbvz_data"],
-            "bsn_lookup_key": test_config["bsn_lookup_key"],
-            "db_name": test_config["db_name"],
+            "ACCESS_TOKEN": "test_ACCESS_TOKEN__test_ACCESS_TOKEN__test_ACCESS_TOKEN__test_ACCESS_TOKEN",
+            "USE_FAKE_SBVZ_DATA": test_config["USE_FAKE_SBVZ_DATA"],
+            "BSN_LOOKUP_KEY": test_config["BSN_LOOKUP_KEY"],
+            "DB_NAME": test_config["DB_NAME"],
         }
     )
     with app.test_client() as client:

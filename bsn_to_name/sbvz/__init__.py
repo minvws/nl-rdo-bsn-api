@@ -31,7 +31,7 @@ class AbstractService(ABC):
 class AbstractSOAPService(AbstractService, ABC):
     def __init__(self, wsdl_file: str):
         super().__init__()
-        self.wsdl = f'{_WSDL_DIRECTORY}/{config["DEFAULT"]["sbvz_wsdl_environment"]}/{wsdl_file}'
+        self.wsdl = f'{_WSDL_DIRECTORY}/{config["DEFAULT"]["SBVZ_WSDL_ENVIRONMENT"]}/{wsdl_file}'
 
         self.session = Session()
         self.transport = Transport(session=self.session)
@@ -68,7 +68,7 @@ class AbstractSecureSOAPService(AbstractSOAPService, ABC):
         # The private key to your local certificate must be unencrypted.
         # Currently, Requests does not support using
         # encrypted keys.").
-        self.cert = config[config_section]["sbvz_cert"]
+        self.cert = config[config_section]["SBVZ_CERT"]
         self.signature = signature
 
         super().__init__(wsdl_file)

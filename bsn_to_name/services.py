@@ -45,7 +45,7 @@ def request_dossiers_from_bsn(bsn: str, date_of_birth: str, surname: str) -> dic
     initial_hash = bsn + date_of_birth + surname
     bsn_external = nacl.hash.blake2b(
         initial_hash.encode(),
-        salt=config["DEFAULT"]["dossier_static_salt"].encode(),
+        salt=config["DEFAULT"]["DOSSIER_STATIC_SALT"].encode(),
         encoder=Base64Encoder,
     ).decode()
 
@@ -73,7 +73,7 @@ def request_dossiers_from_bsn(bsn: str, date_of_birth: str, surname: str) -> dic
 
             # Decrypt note
             if note:
-                note = decrypt_value(note, "dossier_db_key")
+                note = decrypt_value(note, "DOSSIER_DB_KEY")
 
             if second_vaccination:
                 second_vaccination = str(second_vaccination)
@@ -91,7 +91,7 @@ def request_dossiers_from_bsn(bsn: str, date_of_birth: str, surname: str) -> dic
     return out
 
 
-def rawkey_from_file(filename_ini_value: str = "bsn_lookup_key"):
+def rawkey_from_file(filename_ini_value: str = "BSN_LOOKUP_KEY"):
     keyfile = config["DEFAULT"][filename_ini_value]
     with open(keyfile, "r") as infile:
         rawkey = infile.read().strip()
@@ -99,7 +99,7 @@ def rawkey_from_file(filename_ini_value: str = "bsn_lookup_key"):
     return rawkey
 
 
-def decrypt_value(value, key_name="bsn_lookup_key"):
+def decrypt_value(value, key_name="BSN_LOOKUP_KEY"):
     key = rawkey_from_file(key_name)
     key = nacl.public.PrivateKey(key, encoder=Base64Encoder)
     box = nacl.public.SealedBox(key)

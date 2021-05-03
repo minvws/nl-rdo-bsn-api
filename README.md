@@ -17,13 +17,13 @@ Current usecase in harrie-3:
 The frontend will send the new created keypair along with the request.
 2. harrie-3 backend / proxy makes a secure connection to Monster (through Apache server)
 3. Monster checks if all the fields are set
-4. Monster decrypts the fields using it's own private key (see: bsn_lookup_key in monster.conf.example)
+4. Monster decrypts the fields using it's own private key (see: BSN_LOOKUP_KEY in monster.conf.example)
 5. Monster does the BSN lookup using SBVZ / WDL api.
 6. Monster encrypts the result using the provided public key from the frontend.
 7. Frontend decrypts the results.
 
 For audit trails: Monster can only encrypt the data using a database public key.
-This must be set: see `audit_db_key` in monster.conf.example
+This must be set: see `AUDIT_DB_KEY` in monster.conf.example
 Default location is `secrets/audit_db_key.pub`
 
 You can run make keys-dev to set these up. Only do this during development.
@@ -46,15 +46,15 @@ Copy the monster.conf.example file
 Fill in the database settings 
 Database connection is used to write encrypted audit trails.
 
-db_host=localhost
+DB_HOST=localhost
 
-db_port=5433
+DB_PORT=5433
 
-db_name=backend_db
+DB_NAME=backend_db
 
-db_user=monster
+DB_USER=monster
 
-db_pass=monster
+DB_PASS=monster
 
 # Start
 

@@ -56,7 +56,7 @@ def request_dossiers_from_bsn(bsn: str, date_of_birth: str, surname: str) -> dic
         # fmt: off
         sql = (
             'SELECT bsn_external, lot_number, vaccine_name, ' #nosec
-            'first_vaccination, second_vaccination, notes '
+            'first_vaccination, second_vaccination, note '
             'FROM public.dossiers '
             "WHERE bsn_external='{0}' ".format(bsn_external)
         )
@@ -69,11 +69,11 @@ def request_dossiers_from_bsn(bsn: str, date_of_birth: str, surname: str) -> dic
             vaccine_name = dossier[2]
             first_vaccination = dossier[3]
             second_vaccination = dossier[4]
-            notes = dossier[5]
+            note = dossier[5]
 
-            # Decrypt notes
-            if notes:
-                notes = decrypt_value(notes, "dossier_db_key")
+            # Decrypt note
+            if note:
+                note = decrypt_value(note, "dossier_db_key")
 
             if second_vaccination:
                 second_vaccination = str(second_vaccination)
@@ -84,7 +84,7 @@ def request_dossiers_from_bsn(bsn: str, date_of_birth: str, surname: str) -> dic
                     "vaccine_name": vaccine_name,
                     "first_vaccination": str(first_vaccination),
                     "second_vaccination": second_vaccination,
-                    "notes": notes,
+                    "note": note,
                 }
             )
 

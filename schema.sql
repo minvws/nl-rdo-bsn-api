@@ -26,3 +26,11 @@ CREATE TABLE public.dossiers (
 
 REVOKE ALL ON TABLE public.dossiers FROM monster;
 GRANT SELECT ON TABLE public.dossiers TO monster;
+
+-- Wie : Max Vasterd
+-- Datum : 03-05-2021
+-- Waarom : Consistency met vaccinations tabel
+-- https://github.com/91divoc-ln/databases/pull/141
+
+ALTER TABLE dossiers
+RENAME COLUMN notes TO note;

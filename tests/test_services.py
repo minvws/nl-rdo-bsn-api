@@ -32,7 +32,7 @@ def decrypt_test_value(value, private_key):
 
 
 def create_test_dossier_entry(
-    bsn_external, first_vaccination, second_vaccination, vaccine_name, lot_number, notes
+    bsn_external, first_vaccination, second_vaccination, vaccine_name, lot_number, note
 ):
     connection = database.connect(
         database_name="test_monster", user="postgres", password="postgres"
@@ -44,7 +44,7 @@ def create_test_dossier_entry(
             "second_vaccination",
             "vaccine_name",
             "lot_number",
-            "notes",
+            "note",
         ]
         values = [
             bsn_external,
@@ -52,7 +52,7 @@ def create_test_dossier_entry(
             second_vaccination,
             vaccine_name,
             lot_number,
-            notes,
+            note,
         ]
         # fmt: off
         sql = (
@@ -355,7 +355,7 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
                 "vaccine_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
                 "first_vaccination": "2021-04-26",
                 "second_vaccination": None,
-                "notes": "This is a test key",
+                "note": "This is a test key",
             }
         ]
     )
@@ -374,7 +374,7 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
                 "vaccine_name": "COVID-19 VACCIN PFIZER INJVLST 0,3ML",
                 "first_vaccination": "2021-04-26",
                 "second_vaccination": None,
-                "notes": "This is a test note",
+                "note": "This is a test note",
             }
         ]
     )

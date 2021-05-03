@@ -12,7 +12,7 @@ def test_config():
         "use_fake_sbvz_data": True,
         "bsn_lookup_key": "secrets/zkvi.priv",
         "db_name": "test_monster",
-        "dossier_static_salt": "MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J",
+        "dossier_static_salt": "aaaaaaaaaaaaaaaa",
     }
 
 

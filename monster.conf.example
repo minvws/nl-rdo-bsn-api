@@ -24,7 +24,7 @@ audit_db_key = secrets/audit_db_key.pub
 dossier_db_key = secrets/dossier_db_key.priv
 
 # Salt used to create a hash for dossiers
-dossier_static_salt = MC4CAQAwBQYDK2VuBCIEIJBNZ8Nn6jeOTsbbLVi9aQwifw9J
+dossier_static_salt = aaaaaaaaaaaaaaaa
 
 # Development only: Allow to return mocked data and skip talking to the actual bsn endpoint
 use_fake_sbvz_data = true

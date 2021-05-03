@@ -44,7 +44,9 @@ def request_dossiers_from_bsn(bsn: str, date_of_birth: str, surname: str) -> dic
     # Create hash for dossier
     initial_hash = bsn + date_of_birth + surname
     bsn_external = nacl.hash.blake2b(
-        initial_hash.encode(), key=config["DEFAULT"]["dossier_static_salt"].encode()
+        initial_hash.encode(),
+        salt=config["DEFAULT"]["dossier_static_salt"].encode(),
+        encoder=Base64Encoder,
     ).decode()
 
     out = []
@@ -75,6 +77,7 @@ def request_dossiers_from_bsn(bsn: str, date_of_birth: str, surname: str) -> dic
 
             if second_vaccination:
                 second_vaccination = str(second_vaccination)
+
             out.append(
                 {
                     "lot_number": lot_number,

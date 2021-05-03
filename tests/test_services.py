@@ -295,7 +295,9 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
     # Make a hash
     initial_hash = "00000001201051970Achternaam"
     bsn_external = nacl.hash.blake2b(
-        initial_hash.encode(), key=test_config["dossier_static_salt"].encode()
+        initial_hash.encode(),
+        salt=test_config["dossier_static_salt"].encode(),
+        encoder=Base64Encoder,
     ).decode()
 
     dossiers_private_key = get_test_rawkey_from_file("secrets/dossier_db_key.priv")

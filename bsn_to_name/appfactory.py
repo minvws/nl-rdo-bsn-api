@@ -152,7 +152,6 @@ def create_app(test_config=None):
 
     @app.route("/lookup", methods=["POST"])
     def lookup():  # pylint: disable=unused-variable
-
         request_data = request.get_json(force=True)
 
         # Unpack request data
@@ -189,6 +188,7 @@ def create_app(test_config=None):
             )
         # pylint: disable=bare-except
         except:
+            logger.warning("Failed to decrypt data")
             return (
                 jsonify({"errors": ["Failed to decrypt data"]}),
                 HTTPStatus.BAD_REQUEST,
@@ -203,6 +203,7 @@ def create_app(test_config=None):
             )
         # pylint: disable=bare-except
         except:
+            logger.warning("Failed to lookup data")
             return (
                 jsonify({"errors": ["Failed to lookup data"]}),
                 HTTPStatus.BAD_REQUEST,
@@ -211,15 +212,24 @@ def create_app(test_config=None):
         # Do additional lookup of dossier information using hash from bsn and date_of_birth
         # This will allow the user from harrie-3 to view the vaccination history
         # from the person receiving the vaccination
-        bsn_result["dossiers"] = services.request_dossiers_from_bsn(
-            decrypted_data.get("bsn"),
-            decrypted_data.get("date_of_birth"),
-            bsn_result.get("surname"),
-        )
+        try:
+            bsn_result["dossiers"] = services.request_dossiers_from_bsn(
+                decrypted_data.get("bsn"),
+                decrypted_data.get("date_of_birth"),
+                bsn_result.get("surname"),
+            )
+        # pylint: disable=bare-except
+        except:
+            logger.warning("Failed to fetch dossiers")
+            return (
+                jsonify({"errors": ["Failed to fetch dossiers"]}),
+                HTTPStatus.BAD_REQUEST,
+            )
 
         # Encrypt the result using provided public key from the frontend
         out = services.encrypt_request(bsn_result, public_key)
         if not out:
+            logger.warning("Failed to return results")
             return (
                 jsonify({"errors": ["Failed to return results"]}),
                 HTTPStatus.BAD_REQUEST,

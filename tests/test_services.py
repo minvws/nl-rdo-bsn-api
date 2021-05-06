@@ -10,7 +10,7 @@ from nacl.encoding import HexEncoder
 from nacl.encoding import Base64Encoder
 
 TEST_ACCESS_TOKEN = (
-    "test_ACCESS_TOKEN__test_ACCESS_TOKEN__test_ACCESS_TOKEN__test_ACCESS_TOKEN"
+    "test_access_token__test_access_token__test_access_token__test_access_token"
 )
 
 
@@ -101,16 +101,16 @@ def test_verification_app_is_running(client):
 def test_validate_configured_access_token():
     # No access tokens means crash:
     with pytest.raises(SystemError, match=r".*empty.*"):
-        create_app({"ACCESS_TOKEN": ""})
+        create_app({"access_token": ""})
 
     # Too short access token defined.
     with pytest.raises(SystemError, match=r".*is too short*"):
-        create_app({"ACCESS_TOKEN": "secret"})
+        create_app({"access_token": "secret"})
 
     with pytest.raises(SystemError, match=r".*is too long*"):
         create_app(
             {
-                "ACCESS_TOKEN": "01234567890123456789012345678901234"
+                "access_token": "01234567890123456789012345678901234"
                 "567890123456789012345678901234567890123456789"
                 "01234567890123456789012345678901234567890123456789012345678901234567890123456789"
                 "01234567890123456789012345678901234567890123456789012345678901234567890123456789"
@@ -121,7 +121,7 @@ def test_validate_configured_access_token():
     with pytest.raises(ValueError, match=r".*example tokens.*"):
         create_app(
             {
-                "ACCESS_TOKEN": "client1-BRBA-demo_access_token_replace_me_with_one_or_more_token",
+                "access_token": "client1-BRBA-demo_access_token_replace_me_with_one_or_more_token",
             }
         )
 
@@ -135,7 +135,12 @@ def test_validate_request(client, test_db):
             "date_of_birth": "something",
             "public_key": "something",
             "user_email": "testgebruiker@rijksoverheid.nl",
-            "access_token": "st_ACCESS_TOKEN__test_ACCESS_TOKEN__test_access_to",
+            "user_name": "test gebruiker",
+            "access_token": "st_access_token__test_access_token__test_access_to",
+            "user_role": "registrant",
+            "organisation": "BRBA",
+            "admin_email": "testadmin@rijksoverheid.nl",
+            "admin_name": "test admin",
         },
     )
     json_data = response.get_json()
@@ -143,6 +148,7 @@ def test_validate_request(client, test_db):
 
     # This should log new audit trail to the database
     audit_trails = get_audit_trails()
+    assert audit_trails
     assert audit_trails[0]["user_email"] == "testgebruiker@rijksoverheid.nl"
     assert audit_trails[0]["request"]
     assert audit_trails[0]["created_at"]
@@ -155,7 +161,12 @@ def test_validate_request(client, test_db):
             "date_of_birth": "something",
             "public_key": "something",
             "user_email": "testgebruiker@rijksoverheid.nl",
+            "user_name": "test gebruiker",
             "access_token": None,
+            "user_role": "registrant",
+            "organisation": "BRBA",
+            "admin_email": "testadmin@rijksoverheid.nl",
+            "admin_name": "test admin",
         },
     )
     json_data = response.get_json()
@@ -175,7 +186,12 @@ def test_validate_request(client, test_db):
             "date_of_birth": "something",
             "public_key": "something",
             "user_email": "testgebruiker@rijksoverheid.nl",
+            "user_name": "test gebruiker",
             "access_token": TEST_ACCESS_TOKEN,
+            "user_role": "registrant",
+            "organisation": "BRBA",
+            "admin_email": "testadmin@rijksoverheid.nl",
+            "admin_name": "test admin",
         },
     )
     json_data = response.get_json()
@@ -230,10 +246,28 @@ def test_required_fields(client, test_db):
         "/lookup",
         json={
             "bsn": "something",
+            "public_key": "something",
+            "access_token": TEST_ACCESS_TOKEN,
+        },
+    )
+    json_data = response.get_json()
+    assert json_data == {"errors": ["Missing parameters in request"]}
+    audit_trails = get_audit_trails()
+    assert not audit_trails
+
+    response = client.post(
+        "/lookup",
+        json={
+            "bsn": "something",
             "date_of_birth": "something",
             "public_key": "something",
             "user_email": "testgebruiker@rijksoverheid.nl",
+            "user_name": "test gebruiker",
             "access_token": TEST_ACCESS_TOKEN,
+            "user_role": "registrant",
+            "organisation": "BRBA",
+            "admin_email": "testadmin@rijksoverheid.nl",
+            "admin_name": "test admin",
         },
     )
     json_data = response.get_json()
@@ -261,7 +295,12 @@ def test_lookup_bsn(client, test_db):
             "date_of_birth": encrypt_test_value("01051970", public_key),
             "public_key": bytes(frontend_public_key).hex(),
             "user_email": "testgebruiker@rijksoverheid.nl",
+            "user_name": "test gebruiker",
             "access_token": TEST_ACCESS_TOKEN,
+            "user_role": "registrant",
+            "organisation": "BRBA",
+            "admin_email": "testadmin@rijksoverheid.nl",
+            "admin_name": "test admin",
         },
     )
     json_data = response.get_json()
@@ -330,7 +369,12 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
             "date_of_birth": encrypt_test_value("01051970", public_key),
             "public_key": bytes(frontend_public_key).hex(),
             "user_email": "testgebruiker@rijksoverheid.nl",
+            "user_name": "test gebruiker",
             "access_token": TEST_ACCESS_TOKEN,
+            "user_role": "registrant",
+            "organisation": "BRBA",
+            "admin_email": "testadmin@rijksoverheid.nl",
+            "admin_name": "test admin",
         },
     )
 

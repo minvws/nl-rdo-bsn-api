@@ -20,10 +20,10 @@ def test_config():
 def client(test_config):
     app = create_app(
         {
-            "ACCESS_TOKEN": "test_ACCESS_TOKEN__test_ACCESS_TOKEN__test_ACCESS_TOKEN__test_ACCESS_TOKEN",
-            "USE_FAKE_SBVZ_DATA": test_config["USE_FAKE_SBVZ_DATA"],
-            "BSN_LOOKUP_KEY": test_config["BSN_LOOKUP_KEY"],
-            "DB_NAME": test_config["DB_NAME"],
+            "access_token": "test_access_token__test_access_token__test_access_token__test_access_token",
+            "use_fake_sbvz_data": test_config["USE_FAKE_SBVZ_DATA"],
+            "bsn_lookup_key": test_config["BSN_LOOKUP_KEY"],
+            "db_name": test_config["DB_NAME"],
         }
     )
     with app.test_client() as client:

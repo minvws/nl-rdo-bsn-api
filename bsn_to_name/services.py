@@ -1,4 +1,5 @@
 import json
+from typing import Tuple
 import nacl.hash
 import nacl.utils
 import nacl.secret
@@ -39,7 +40,9 @@ def request_name_from_bsn(bsn: str, date_of_birth: str, use_fake_data: bool) -> 
     }
 
 
-def request_dossiers_from_bsn(bsn: str, date_of_birth: str, surname: str) -> dict:
+def request_dossiers_from_bsn(
+    bsn: str, date_of_birth: str, surname: str
+) -> Tuple[dict, str]:
     # Retrieve the key to decrypt the results from the DB
     # Create hash for dossier
     initial_hash = bsn + date_of_birth + surname
@@ -88,7 +91,7 @@ def request_dossiers_from_bsn(bsn: str, date_of_birth: str, surname: str) -> dic
                 }
             )
 
-    return out
+    return out, bsn_external
 
 
 def rawkey_from_file(filename_ini_value: str = "BSN_LOOKUP_KEY"):

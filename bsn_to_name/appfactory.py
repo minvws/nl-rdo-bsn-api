@@ -40,9 +40,9 @@ def configure(test_config) -> None:
 
     # Overwrite any default settings during test.
     if test_config:
-        config["DEFAULT"]["ACCESS_TOKEN"] = test_config.get("ACCESS_TOKEN")
-        if test_config.get("DB_NAME"):
-            config["DEFAULT"]["DB_NAME"] = test_config.get("DB_NAME")
+        config["DEFAULT"]["ACCESS_TOKEN"] = test_config.get("access_token")
+        if test_config.get("db_name"):
+            config["DEFAULT"]["DB_NAME"] = test_config.get("db_name")
 
     validate_configured_access_token()
     validate_database_connection()
@@ -152,6 +152,7 @@ def create_app(test_config=None):
 
     @app.route("/lookup", methods=["POST"])
     def lookup():  # pylint: disable=unused-variable
+        # pylint: disable=too-many-locals
         request_data = request.get_json(force=True)
 
         # Unpack request data
@@ -159,22 +160,54 @@ def create_app(test_config=None):
         date_of_birth = request_data.get("date_of_birth")
         public_key = request_data.get("public_key")
         user_email = request_data.get("user_email")
+        user_name = request_data.get("user_name")
+        user_role = request_data.get("user_role")
+        organisation = request_data.get("organisation")
+        admin_email = request_data.get("admin_email")
+        admin_name = request_data.get("admin_name")
+        fields = {
+            "bsn": bsn,
+            "date_of_birth": date_of_birth,
+            "public_key": public_key,
+            "user_email": user_email,
+            "user_name": user_name,
+            "user_role": user_role,
+            "organisation": organisation,
+            "admin_email": admin_email,
+            "admin_name": admin_name,
+        }
+
+        # Safe to log to syslog, bsn request will be logged to audit DB
+        request_log = {
+            "user_email": user_email,
+            "user_name": user_name,
+            "user_role": user_role,
+            "organisation": organisation,
+            "admin_email": admin_email,
+            "admin_name": admin_name,
+        }
 
         # Check if required fields are set
-        if not bsn or not date_of_birth or not public_key or not user_email:
-            return (
-                jsonify({"errors": ["Missing parameters in request"]}),
-                HTTPStatus.BAD_REQUEST,
-            )
+        for field in fields:
+            if not fields[field]:
+                logger.info(
+                    "Incomplete request attemped, missing field: %s " "User info: %s",
+                    field,
+                    request_log,
+                )
+                return (
+                    jsonify({"errors": ["Missing parameters in request"]}),
+                    HTTPStatus.BAD_REQUEST,
+                )
 
-        logger.info("User email %s attemped to request information", user_email)
+        logger.info("attemped to request information. " "User info: %s", request_log)
         services.create_audit_trail(
             "User attemped to request information", request_data
         )
 
         # Validate access token
         if validate_request(request_data):
-            logger.warning("User email %s made UNAUTHORIZED request", user_email)
+            logger.info("UNAUTHORIZED request. " "User info: %s", request_log)
             services.create_audit_trail(
                 "UNAUTHORIZED request made",
                 request_data,
@@ -186,9 +219,9 @@ def create_app(test_config=None):
             decrypted_data = services.decrypt_request(
                 {"bsn": bsn, "date_of_birth": date_of_birth}
             )
-        # pylint: disable=bare-except
-        except:
-            logger.warning("Failed to decrypt data")
+        # pylint: disable=broad-except
+        except Exception as error:
+            logger.warning("Failed to decrypt data %s", error)
             return (
                 jsonify({"errors": ["Failed to decrypt data"]}),
                 HTTPStatus.BAD_REQUEST,
@@ -201,9 +234,9 @@ def create_app(test_config=None):
                 decrypted_data.get("date_of_birth"),
                 config["DEFAULT"].get("USE_FAKE_SBVZ_DATA", "").lower() == "true",
             )
-        # pylint: disable=bare-except
-        except:
-            logger.warning("Failed to lookup data")
+        # pylint: disable=broad-except
+        except Exception as error:
+            logger.warning("Failed to lookup data %s", error)
             return (
                 jsonify({"errors": ["Failed to lookup data"]}),
                 HTTPStatus.BAD_REQUEST,
@@ -213,18 +246,28 @@ def create_app(test_config=None):
         # This will allow the user from harrie-3 to view the vaccination history
         # from the person receiving the vaccination
         try:
-            bsn_result["dossiers"] = services.request_dossiers_from_bsn(
+            dossiers, bsn_external = services.request_dossiers_from_bsn(
                 decrypted_data.get("bsn"),
                 decrypted_data.get("date_of_birth"),
                 bsn_result.get("surname"),
             )
-        # pylint: disable=bare-except
-        except:
-            logger.warning("Failed to fetch dossiers")
+        # pylint: disable=broad-except
+        except Exception as error:
+            logger.warning("Failed to fetch dossiers %s", error)
             return (
                 jsonify({"errors": ["Failed to fetch dossiers"]}),
                 HTTPStatus.BAD_REQUEST,
             )
+
+        bsn_result["dossiers"] = dossiers
+        if dossiers:
+            for dossier in dossiers:  # pylint: disable=unused-variable
+                logger.info(
+                    "exported dossier: identityhash: %s" "User info: %s",
+                    bsn_external,
+                    request_log,
+                )
+                services.create_audit_trail("exported dossier", request_data)
 
         # Encrypt the result using provided public key from the frontend
         out = services.encrypt_request(bsn_result, public_key)
@@ -236,8 +279,8 @@ def create_app(test_config=None):
             )
 
         # create a new audit trail
-        logger.info("User email %s sucessfully requested information", user_email)
-        services.create_audit_trail("successfully requested information", request_data)
+        logger.info("Sucessfully exported information. " "User info: %s", request_log)
+        services.create_audit_trail("successfully exported information", request_data)
 
         # Return the encrypted data
         return jsonify({"data": out, "errors": []}), HTTPStatus.OK

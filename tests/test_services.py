@@ -98,7 +98,7 @@ def test_verification_app_is_running(client):
     assert b"Lookup" in rv.data
 
 
-def test_validate_configured_ACCESS_TOKEN():
+def test_validate_configured_access_token():
     # No access tokens means crash:
     with pytest.raises(SystemError, match=r".*empty.*"):
         create_app({"ACCESS_TOKEN": ""})
@@ -121,7 +121,7 @@ def test_validate_configured_ACCESS_TOKEN():
     with pytest.raises(ValueError, match=r".*example tokens.*"):
         create_app(
             {
-                "ACCESS_TOKEN": "client1-BRBA-demo_ACCESS_TOKEN_replace_me_with_one_or_more_token",
+                "ACCESS_TOKEN": "client1-BRBA-demo_access_token_replace_me_with_one_or_more_token",
             }
         )
 
@@ -135,7 +135,7 @@ def test_validate_request(client, test_db):
             "date_of_birth": "something",
             "public_key": "something",
             "user_email": "testgebruiker@rijksoverheid.nl",
-            "ACCESS_TOKEN": "st_ACCESS_TOKEN__test_ACCESS_TOKEN__test_access_to",
+            "access_token": "st_ACCESS_TOKEN__test_ACCESS_TOKEN__test_access_to",
         },
     )
     json_data = response.get_json()
@@ -155,7 +155,7 @@ def test_validate_request(client, test_db):
             "date_of_birth": "something",
             "public_key": "something",
             "user_email": "testgebruiker@rijksoverheid.nl",
-            "ACCESS_TOKEN": None,
+            "access_token": None,
         },
     )
     json_data = response.get_json()
@@ -175,7 +175,7 @@ def test_validate_request(client, test_db):
             "date_of_birth": "something",
             "public_key": "something",
             "user_email": "testgebruiker@rijksoverheid.nl",
-            "ACCESS_TOKEN": TEST_ACCESS_TOKEN,
+            "access_token": TEST_ACCESS_TOKEN,
         },
     )
     json_data = response.get_json()
@@ -192,7 +192,7 @@ def test_required_fields(client, test_db):
     response = client.post(
         "/lookup",
         json={
-            "ACCESS_TOKEN": TEST_ACCESS_TOKEN,
+            "access_token": TEST_ACCESS_TOKEN,
         },
     )
     json_data = response.get_json()
@@ -205,7 +205,7 @@ def test_required_fields(client, test_db):
         json={
             "bsn": "something",
             "date_of_birth": "something",
-            "ACCESS_TOKEN": TEST_ACCESS_TOKEN,
+            "access_token": TEST_ACCESS_TOKEN,
         },
     )
     json_data = response.get_json()
@@ -218,7 +218,7 @@ def test_required_fields(client, test_db):
         json={
             "bsn": "something",
             "public_key": "something",
-            "ACCESS_TOKEN": TEST_ACCESS_TOKEN,
+            "access_token": TEST_ACCESS_TOKEN,
         },
     )
     json_data = response.get_json()
@@ -233,7 +233,7 @@ def test_required_fields(client, test_db):
             "date_of_birth": "something",
             "public_key": "something",
             "user_email": "testgebruiker@rijksoverheid.nl",
-            "ACCESS_TOKEN": TEST_ACCESS_TOKEN,
+            "access_token": TEST_ACCESS_TOKEN,
         },
     )
     json_data = response.get_json()
@@ -261,7 +261,7 @@ def test_lookup_bsn(client, test_db):
             "date_of_birth": encrypt_test_value("01051970", public_key),
             "public_key": bytes(frontend_public_key).hex(),
             "user_email": "testgebruiker@rijksoverheid.nl",
-            "ACCESS_TOKEN": TEST_ACCESS_TOKEN,
+            "access_token": TEST_ACCESS_TOKEN,
         },
     )
     json_data = response.get_json()
@@ -330,7 +330,7 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
             "date_of_birth": encrypt_test_value("01051970", public_key),
             "public_key": bytes(frontend_public_key).hex(),
             "user_email": "testgebruiker@rijksoverheid.nl",
-            "ACCESS_TOKEN": TEST_ACCESS_TOKEN,
+            "access_token": TEST_ACCESS_TOKEN,
         },
     )
 

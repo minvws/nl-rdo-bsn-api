@@ -77,7 +77,7 @@ def validate_configured_access_token() -> None:
 
     # Do not allow the use of example access tokens in production
     banned_tokens = [
-        "client1-BRBA-demo_ACCESS_TOKEN_replace_me_with_one_or_more_token",
+        "client1-BRBA-demo_access_token_replace_me_with_one_or_more_token",
         "client2-BRBA-demo_huauds7uh20i-r921huapsoff-f0wqkpo2roihfdsh9813",
     ]
     if token in banned_tokens:
@@ -89,7 +89,7 @@ def validate_configured_access_token() -> None:
 def validate_request(request_data) -> Optional[Tuple[Any, int]]:
     """Validate the current request (access token), runs for every request"""
 
-    if not is_valid_access_token(request_data.get("ACCESS_TOKEN", None)):
+    if not is_valid_access_token(request_data.get("access_token", None)):
         return (
             jsonify({"errors": ["Access token missing or undefined."]}),
             HTTPStatus.UNAUTHORIZED,

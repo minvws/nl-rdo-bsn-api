@@ -80,13 +80,18 @@ def get_audit_trails():
     with connection.cursor() as cursor:
         # fmt: off
         sql = (
-            'SELECT user_email, request, created_at FROM public.bsn_name_audit_log'
+            'SELECT user_email, request, bsn_external, created_at FROM public.audit_Trails'
         )
         # fmt: on
         cursor.execute(sql)
-        for user_email, request, created_at in cursor.fetchall():
+        for user_email, request, bsn_external, created_at in cursor.fetchall():
             out.append(
-                {"user_email": user_email, "request": request, "created_at": created_at}
+                {
+                    "user_email": user_email,
+                    "request": request,
+                    "bsn_external": bsn_external,
+                    "created_at": created_at,
+                }
             )
 
     return out

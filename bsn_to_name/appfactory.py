@@ -171,7 +171,7 @@ def create_app(test_config=None):
             "public_key": public_key,
             "user_email": user_email,
             "user_name": user_name,
-            "user_role": user_role,
+            "user_role_text": user_role,
             "organisation": organisation,
             "admin_email": admin_email,
             "admin_name": admin_name,
@@ -181,10 +181,17 @@ def create_app(test_config=None):
         request_log = {
             "user_email": user_email,
             "user_name": user_name,
-            "user_role": user_role,
+            "user_role": "05",
+            "user_role_text": user_role,
             "organisation": organisation,
             "admin_email": admin_email,
             "admin_name": admin_name,
+            "activity_code": "[oid],Monster,010001,'Inzage bsn bij SVZB'",
+            "authorization": "uzi-pas/client-cert/access_token",
+            "consent_profile": "Geen bijzonderheden",
+            "access_control": "TTTF",
+            "source": "prod/svbz",
+            "relation": "onbekend",
         }
 
         # Check if required fields are set
@@ -200,17 +207,16 @@ def create_app(test_config=None):
                     HTTPStatus.BAD_REQUEST,
                 )
 
-        logger.info("attemped to request information. " "User info: %s", request_log)
+        logger.info("attemped to request information. READ. User info: %s", request_log)
         services.create_audit_trail(
-            "User attemped to request information", request_data
+            "User attemped to request information", request_data, "READ", True
         )
 
         # Validate access token
         if validate_request(request_data):
-            logger.info("UNAUTHORIZED request. " "User info: %s", request_log)
+            logger.info("UNAUTHORIZED request. READ. User info: %s", request_log)
             services.create_audit_trail(
-                "UNAUTHORIZED request made",
-                request_data,
+                "UNAUTHORIZED request made", request_data, "READ", False
             )
             return validate_request(request_data)
 
@@ -263,11 +269,13 @@ def create_app(test_config=None):
         if dossiers:
             for dossier in dossiers:  # pylint: disable=unused-variable
                 logger.info(
-                    "exported dossier: identityhash: %s" "User info: %s",
+                    "exported dossier: READ identityhash: %s User info: %s",
                     bsn_external,
                     request_log,
                 )
-                services.create_audit_trail("exported dossier", request_data)
+                services.create_audit_trail(
+                    "exported dossier", request_data, "READ", True, bsn_external
+                )
 
         # Encrypt the result using provided public key from the frontend
         out = services.encrypt_request(bsn_result, public_key)
@@ -279,8 +287,14 @@ def create_app(test_config=None):
             )
 
         # create a new audit trail
-        logger.info("Sucessfully exported information. " "User info: %s", request_log)
-        services.create_audit_trail("successfully exported information", request_data)
+        logger.info("Sucessfully exported information. READ User info: %s", request_log)
+        services.create_audit_trail(
+            "successfully exported information",
+            request_data,
+            "READ",
+            True,
+            bsn_external,
+        )
 
         # Return the encrypted data
         return jsonify({"data": out, "errors": []}), HTTPStatus.OK

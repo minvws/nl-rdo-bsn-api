@@ -32,11 +32,15 @@ def request_name_from_bsn(bsn: str, date_of_birth: str, use_fake_data: bool) -> 
     if bsn_result["Geboortedatum"].Werkelijk != date_of_birth:
         raise Exception("BSN: Failed because date of birth not identical.")
 
+    location = bsn_result["Woonplaatsnaam"].Werkelijk
+    if not location:
+        location = bsn_result["GemeenteVanInschrijving"].Werkelijk
+
     return {
         "firstNames": bsn_result["Voornamen"].Werkelijk,
         "surname": bsn_result["Geslachtsnaam"].Werkelijk,
         "prefixSurname": bsn_result["VoorvoegselGeslachtsnaam"].Werkelijk,
-        "location": bsn_result["Woonplaatsnaam"].Werkelijk,
+        "location": location,
     }
 
 

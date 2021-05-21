@@ -7,7 +7,12 @@ import nacl.public
 from nacl.encoding import Base64Encoder
 from nacl.encoding import HexEncoder
 from bsn_to_name import database
-from bsn_to_name.bsn import BSNOpvragenService
+from bsn_to_name.bsn import (
+    BSNOpvragenService,
+    ConnectionErrorException,
+    ErrorMessageException,
+)
+
 from bsn_to_name.config import config
 
 FAKE_RESULT = {
@@ -18,6 +23,14 @@ FAKE_RESULT = {
 }
 
 
+class BsnNotFoundException(Exception):
+    pass
+
+
+class BsnNoMatchWithBirthDate(Exception):
+    pass
+
+
 def request_name_from_bsn(bsn: str, date_of_birth: str, use_fake_data: bool) -> dict:
     if use_fake_data:
         return FAKE_RESULT
@@ -25,12 +38,26 @@ def request_name_from_bsn(bsn: str, date_of_birth: str, use_fake_data: bool) -> 
     try:
         bsn_service = BSNOpvragenService()
         bsn_result = bsn_service.request(bsn)
-    except ValueError as error:
+    except ErrorMessageException as error:
+        # The BSN api returned error messages
+        raise BsnNotFoundException(
+            "BSN: Person not found or received other error messages"
+        ) from error
+    except ConnectionErrorException as error:
+        # Unable to communicate with the BSN api
         raise Exception("BSN: Failed to retrieve persoon data from BSN.") from error
+
+    # Double check for not found exception
+    if not bsn_result.get("Voornamen") or bsn_result.get("Voornamen").Werkelijk:
+        raise BsnNotFoundException(
+            "BSN: Person not found or received other error messages"
+        )
 
     date_of_birth = date_of_birth.replace("-", "")
     if bsn_result["Geboortedatum"].Werkelijk != date_of_birth:
-        raise Exception("BSN: Failed because date of birth not identical.")
+        raise BsnNoMatchWithBirthDate(
+            "BSN: Failed because date of birth not identical."
+        )
 
     location = bsn_result["Woonplaatsnaam"].Werkelijk
     if not location:

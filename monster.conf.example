@@ -2,11 +2,11 @@
 # SBVZ/BVBSN communication settings
 # Note: the cert cannot be encrypted since the request library does not understand that.
 SBVZ_CERT = secrets/bsn-server-test-crt.key
-# prod, staging, dev
+# prod, stag, dev
 SBVZ_WSDL_ENVIRONMENT = dev
 SBVZ_WSDL_FOLDER = bsn_to_name/sbvz/wsdl
 
-# Where the keys are stored
+# Where pii_key.key and pii_salt.key are stored. These are created with `make keys`
 SECRETS_STORE = secrets
 
 # Without sending an access token as listed below, nothing is performed. These tokens are a surrogate CSRF protection.
@@ -14,13 +14,15 @@ SECRETS_STORE = secrets
 # embed user or client names.
 ACCESS_TOKEN = client1-BRBA-demo_access_token_replace_me_with_one_or_more_token
 
-# Key file for zkvi (EC key / also in h3)
+# Key file for zkvi decryption (EC key / also in h3)
 BSN_LOOKUP_KEY = secrets/zkvi.priv
 
-# Public key to encrypt data when writing to backend_db database, monster is not allowed to decrypt other audit trail entries only encrypt them.
+# Public key to encrypt data when writing to backend_db database,
+# monster is not allowed to decrypt other audit trail entries only encrypt them.
 AUDIT_DB_KEY = secrets/audit_db_key.pub
 
-# Private key to decrypt dossier data from backend_db database, monster needs to return information from additional dossiers
+# Private key to decrypt dossier data from backend_db database,
+# monster needs to return information from additional dossiers
 DOSSIER_DB_KEY = secrets/dossier_db_key.priv
 
 # Salt used to create a hash for dossiers
@@ -51,3 +53,10 @@ DB_SSL_KEY =
 LOGLEVEL=DEBUG
 LOGFORMAT = [%%(levelname)s] [%%(asctime)-15s] (%%(threadName)-10s) %%(message)s
 LOGLOCATION=/dev/log
+
+# This (test) BSN will be used in the health check endpoint
+HEALTH_BSN = 999990007
+
+# This (test) date of birth will be used in the health check endpoint
+# Please note, format as follows: YYYYMMDD or YYYY-MM-DD
+HEALTH_DATE_OF_BIRTH = 19500102

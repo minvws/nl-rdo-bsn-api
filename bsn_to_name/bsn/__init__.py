@@ -6,6 +6,15 @@ from zeep.xsd import ComplexType
 from bsn_to_name.sbvz import AbstractSecureSOAPService
 from bsn_to_name.bsn.models import Melding, Resultaat, validate_bsn
 
+
+class ErrorMessageException(Exception):
+    pass
+
+
+class ConnectionErrorException(Exception):
+    pass
+
+
 _OPVRAGENPERSOONSGEGEVENS_WSDL = "opvragenpersoonsgegevens.wsdl"
 
 _ZOEKPADEN = [
@@ -144,7 +153,7 @@ def _check_error_messages(response: ComplexType) -> None:
             )
         )
         # fmt: on
-    raise ValueError(";".join([repr(m) for m in messages]))
+    raise ErrorMessageException(";".join([repr(m) for m in messages]))
 
 
 class InvalidSearchPathException(Exception):
@@ -174,7 +183,7 @@ class BSNOpvragenService(AbstractSecureSOAPService):
     def request(self, bsn: str) -> Dict[str, Resultaat]:
         okay, error = validate_bsn(bsn)
         if not okay:
-            raise ValueError(error)
+            raise ConnectionErrorException(error)
 
         message = self.factory.OpvragenPersoonsgegevensVraagBericht(
             # fmt: off

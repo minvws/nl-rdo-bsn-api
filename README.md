@@ -24,7 +24,7 @@ The frontend will send the new created keypair along with the request.
 
 For audit trails: Monster can only encrypt the data using a database public key.
 This must be set: see `AUDIT_DB_KEY` in monster.conf.example
-Default location is `secrets/audit_db_key.pub`
+Default location is `secrets/audit_db_key.pub`.
 
 You can run make keys-dev to set these up. Only do this during development.
 

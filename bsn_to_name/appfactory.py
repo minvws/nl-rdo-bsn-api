@@ -104,7 +104,7 @@ def validate_request(request_data) -> Optional[Tuple[Any, int]]:
     return None
 
 
-def create_app(test_config=None):
+def create_app(test_config=None):  # pylint: disable=too-many-statements
     app = Flask(__name__)
     configure(test_config)
     logger = create_logger(app)
@@ -119,7 +119,14 @@ def create_app(test_config=None):
         """
 
         try:
-            bsn_result = services.request_name_from_bsn("000000012", "01012000", False)
+            config_section = "DEFAULT"
+            health_bsn = config[config_section].get("HEALTH_BSN", "999990007")
+            health_date_of_birth = config[config_section].get(
+                "HEALTH_DATE_OF_BIRTH", "19500102"
+            )
+            bsn_result = services.request_name_from_bsn(
+                health_bsn, health_date_of_birth, False
+            )
         # pylint: disable=broad-except
         except Exception as error:
             return (
@@ -204,7 +211,7 @@ def create_app(test_config=None):
                 )
                 return (
                     jsonify({"errors": ["Missing parameters in request"]}),
-                    HTTPStatus.BAD_REQUEST,
+                    HTTPStatus.UNPROCESSABLE_ENTITY,
                 )
 
         logger.info("attemped to request information. READ. User info: %s", request_log)
@@ -230,7 +237,7 @@ def create_app(test_config=None):
             logger.warning("Failed to decrypt data %s", error)
             return (
                 jsonify({"errors": ["Failed to decrypt data"]}),
-                HTTPStatus.BAD_REQUEST,
+                HTTPStatus.UNPROCESSABLE_ENTITY,
             )
 
         # Get encrypted information for this bsn
@@ -240,12 +247,23 @@ def create_app(test_config=None):
                 decrypted_data.get("date_of_birth"),
                 config["DEFAULT"].get("USE_FAKE_SBVZ_DATA", "").lower() == "true",
             )
-        # pylint: disable=broad-except
-        except Exception as error:
-            logger.warning("Failed to lookup data %s", error)
+        except services.BsnNoMatchWithBirthDate as error:
+            logger.warning("Failed to match bsn with birth date %s", error)
             return (
-                jsonify({"errors": ["Failed to lookup data"]}),
+                jsonify({"errors": ["Failed to match bsn with birth date"]}),
                 HTTPStatus.BAD_REQUEST,
+            )
+        except services.BsnNotFoundException as error:
+            logger.warning("BSN does not exists %s", error)
+            return (
+                jsonify({"errors": ["BSN does not exists"]}),
+                HTTPStatus.NOT_FOUND,
+            )
+        except Exception as error:  # pylint: disable=broad-except
+            logger.warning("Server error %s", error)
+            return (
+                jsonify({"errors": ["Server error"]}),
+                HTTPStatus.INTERNAL_SERVER_ERROR,
             )
 
         # Do additional lookup of dossier information using hash from bsn and date_of_birth
@@ -262,7 +280,7 @@ def create_app(test_config=None):
             logger.warning("Failed to fetch dossiers %s", error)
             return (
                 jsonify({"errors": ["Failed to fetch dossiers"]}),
-                HTTPStatus.BAD_REQUEST,
+                HTTPStatus.INTERNAL_SERVER_ERROR,
             )
 
         bsn_result["dossiers"] = dossiers
@@ -283,7 +301,7 @@ def create_app(test_config=None):
             logger.warning("Failed to return results")
             return (
                 jsonify({"errors": ["Failed to return results"]}),
-                HTTPStatus.BAD_REQUEST,
+                HTTPStatus.INTERNAL_SERVER_ERROR,
             )
 
         # create a new audit trail

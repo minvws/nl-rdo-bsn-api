@@ -48,7 +48,7 @@ def request_name_from_bsn(bsn: str, date_of_birth: str, use_fake_data: bool) -> 
         raise Exception("BSN: Failed to retrieve persoon data from BSN.") from error
 
     # Double check for not found exception
-    if not bsn_result.get("Voornamen") or bsn_result.get("Voornamen").Werkelijk:
+    if not bsn_result["Voornamen"] or not bsn_result["Voornamen"].Werkelijk:
         raise BsnNotFoundException(
             "BSN: Person not found or received other error messages"
         )

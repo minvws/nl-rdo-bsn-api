@@ -77,20 +77,29 @@ def get_audit_trails():
     )
     connection.set_session(autocommit=True)
     out = []
+
+    test_audit_private_key = get_test_rawkey_from_file("secrets/audit_db_key.priv")
     with connection.cursor() as cursor:
         # fmt: off
         sql = (
-            'SELECT user_email, request, bsn_external, created_at FROM public.audit_Trails'
+            'SELECT user_email, request, bsn_external, created_at, failed FROM public.audit_trails'
         )
         # fmt: on
         cursor.execute(sql)
-        for user_email, request, bsn_external, created_at in cursor.fetchall():
+        for user_email, request, bsn_external, created_at, failed in cursor.fetchall():
+            info = decrypt_test_value(
+                request,
+                nacl.public.PrivateKey(test_audit_private_key, encoder=Base64Encoder),
+            )
+            if info:
+                info = json.loads(info)
             out.append(
                 {
                     "user_email": user_email,
-                    "request": request,
+                    "request": info,
                     "bsn_external": bsn_external,
                     "created_at": created_at,
+                    "failed": failed,
                 }
             )
 
@@ -143,7 +152,7 @@ def test_validate_request(client, test_db):
             "user_name": "test gebruiker",
             "access_token": "st_access_token__test_access_token__test_access_to",
             "user_role": "registrant",
-            "organisation": "BRBA",
+            "organisation": "12345678",
             "admin_email": "testadmin@rijksoverheid.nl",
             "admin_name": "test admin",
         },
@@ -157,6 +166,7 @@ def test_validate_request(client, test_db):
     assert audit_trails[0]["user_email"] == "testgebruiker@rijksoverheid.nl"
     assert audit_trails[0]["request"]
     assert audit_trails[0]["created_at"]
+    assert not audit_trails[0]["failed"]
 
     # Testing if missing or undefined token fails
     response = client.post(
@@ -169,7 +179,7 @@ def test_validate_request(client, test_db):
             "user_name": "test gebruiker",
             "access_token": None,
             "user_role": "registrant",
-            "organisation": "BRBA",
+            "organisation": "12345678",
             "admin_email": "testadmin@rijksoverheid.nl",
             "admin_name": "test admin",
         },
@@ -182,31 +192,58 @@ def test_validate_request(client, test_db):
     assert audit_trails[1]["user_email"] == "testgebruiker@rijksoverheid.nl"
     assert audit_trails[1]["request"]
     assert audit_trails[1]["created_at"]
+    assert not audit_trails[1]["failed"]
 
     # Testing correct token passes
+    private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
+    private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
+    public_key = private_key.public_key
+
+    frontend_private_key = nacl.public.PrivateKey.generate()
+    frontend_public_key = frontend_private_key.public_key
+
     response = client.post(
         "/lookup",
         json={
-            "bsn": "something",
-            "date_of_birth": "something",
-            "public_key": "something",
+            "bsn": encrypt_test_value("000000014", public_key),
+            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "public_key": bytes(frontend_public_key).hex(),
             "user_email": "testgebruiker@rijksoverheid.nl",
             "user_name": "test gebruiker",
             "access_token": TEST_ACCESS_TOKEN,
             "user_role": "registrant",
-            "organisation": "BRBA",
+            "organisation": "12345678",
             "admin_email": "testadmin@rijksoverheid.nl",
             "admin_name": "test admin",
         },
     )
     json_data = response.get_json()
-    assert json_data == {"errors": ["Failed to decrypt data"]}
 
     # This should log new audit trail to the database
     audit_trails = get_audit_trails()
     assert audit_trails[2]["user_email"] == "testgebruiker@rijksoverheid.nl"
-    assert audit_trails[2]["request"]
     assert audit_trails[2]["created_at"]
+    assert audit_trails[2]["failed"]
+
+    # Test if the audit trail contains correct information
+    assert audit_trails[2]["request"] == {
+        "user_email": "testgebruiker@rijksoverheid.nl",
+        "user_name": "test gebruiker",
+        "user_role": "05",
+        "user_role_text": "registrant",
+        "organisation": "12345678",
+        "admin_email": "testadmin@rijksoverheid.nl",
+        "admin_name": "test admin",
+        "activity_code": "[oid],Monster,010001,'Inzage bsn bij SVZB'",
+        "authorization": "uzi-pas/client-cert/access_token",
+        "consent_profile": "Geen bijzonderheden",
+        "access_control": "TTTF",
+        "source": "prod/svbz",
+        "relation": "onbekend",
+        "bsn": "000000014",
+        "date_of_birth": "01051970",
+        "activity": "User attemped to request information",
+    }
 
 
 def test_required_fields(client, test_db):
@@ -270,19 +307,13 @@ def test_required_fields(client, test_db):
             "user_name": "test gebruiker",
             "access_token": TEST_ACCESS_TOKEN,
             "user_role": "registrant",
-            "organisation": "BRBA",
+            "organisation": "12345678",
             "admin_email": "testadmin@rijksoverheid.nl",
             "admin_name": "test admin",
         },
     )
     json_data = response.get_json()
     assert json_data == {"errors": ["Failed to decrypt data"]}
-
-    # This should log new audit trail to the database
-    audit_trails = get_audit_trails()
-    assert audit_trails[0]["user_email"] == "testgebruiker@rijksoverheid.nl"
-    assert audit_trails[0]["request"]
-    assert audit_trails[0]["created_at"]
 
 
 def test_lookup_bsn(client, test_db):
@@ -303,7 +334,7 @@ def test_lookup_bsn(client, test_db):
             "user_name": "test gebruiker",
             "access_token": TEST_ACCESS_TOKEN,
             "user_role": "registrant",
-            "organisation": "BRBA",
+            "organisation": "12345678",
             "admin_email": "testadmin@rijksoverheid.nl",
             "admin_name": "test admin",
         },
@@ -333,6 +364,12 @@ def test_lookup_bsn(client, test_db):
         == "Tussenvoegsel"
     )
     assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
+
+    audit_trails = get_audit_trails()
+    assert audit_trails[0]["user_email"] == "testgebruiker@rijksoverheid.nl"
+    assert audit_trails[0]["request"]
+    assert audit_trails[0]["created_at"]
+    assert audit_trails[0]["failed"]
 
 
 def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
@@ -377,7 +414,7 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
             "user_name": "test gebruiker",
             "access_token": TEST_ACCESS_TOKEN,
             "user_role": "registrant",
-            "organisation": "BRBA",
+            "organisation": "12345678",
             "admin_email": "testadmin@rijksoverheid.nl",
             "admin_name": "test admin",
         },
@@ -427,3 +464,9 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
             }
         ]
     )
+
+    audit_trails = get_audit_trails()
+    assert audit_trails[1]["user_email"] == "testgebruiker@rijksoverheid.nl"
+    assert audit_trails[1]["request"]
+    assert audit_trails[1]["created_at"]
+    assert audit_trails[1]["failed"]

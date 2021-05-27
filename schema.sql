@@ -79,3 +79,9 @@ ALTER TABLE public.audit_trails ADD action_code type_audit_trail_action_code;
 -- allowed admin view: 
 -- N.B. Ook inzage in het log resulteert in een nieuw log-record. Bij inzage door de persoon is deze onzichtbaar voor de verantwoordelijke. Inzage door verantwoordelijke zijn wel zichtbaar voor de persoon.
 ALTER TABLE public.audit_trails ADD allowed_admin_view boolean;
+
+-- Datum : 25-05-2021
+-- Waarom : Audit trails failed status, zodat we daar straks op kunnen zoeken
+-- Wie : Yvo von Berg
+
+ALTER TABLE public.audit_trails ADD COLUMN failed boolean default false;

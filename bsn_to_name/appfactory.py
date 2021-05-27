@@ -201,6 +201,20 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
             "relation": "onbekend",
         }
 
+        # Create data for database audit trail logging
+        request_database_trail = request_log
+        # Include BSN and date of birth in database log (these should be encrypted at this point)
+        request_database_trail["bsn"] = bsn
+        request_database_trail["date_of_birth"] = date_of_birth
+
+        # Validate access token
+        if validate_request(request_data):
+            logger.info("UNAUTHORIZED request. READ. User info: %s", request_log)
+            services.create_audit_trail(
+                "UNAUTHORIZED request made", request_database_trail, "READ", False
+            )
+            return validate_request(request_data)
+
         # Check if required fields are set
         for field in fields:
             if not fields[field]:
@@ -214,19 +228,6 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
                     HTTPStatus.UNPROCESSABLE_ENTITY,
                 )
 
-        logger.info("attemped to request information. READ. User info: %s", request_log)
-        services.create_audit_trail(
-            "User attemped to request information", request_data, "READ", True
-        )
-
-        # Validate access token
-        if validate_request(request_data):
-            logger.info("UNAUTHORIZED request. READ. User info: %s", request_log)
-            services.create_audit_trail(
-                "UNAUTHORIZED request made", request_data, "READ", False
-            )
-            return validate_request(request_data)
-
         # Decrypt request_data using private key for this endpoint
         try:
             decrypted_data = services.decrypt_request(
@@ -239,6 +240,15 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
                 jsonify({"errors": ["Failed to decrypt data"]}),
                 HTTPStatus.UNPROCESSABLE_ENTITY,
             )
+
+        # Overwrite audit db information with decrypted results
+        request_database_trail["bsn"] = decrypted_data.get("bsn")
+        request_database_trail["date_of_birth"] = decrypted_data.get("date_of_birth")
+
+        logger.info("attemped to request information. READ. User info: %s", request_log)
+        services.create_audit_trail(
+            "User attemped to request information", request_database_trail, "READ", True
+        )
 
         # Get encrypted information for this bsn
         try:
@@ -292,7 +302,11 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
                     request_log,
                 )
                 services.create_audit_trail(
-                    "exported dossier", request_data, "READ", True, bsn_external
+                    "exported dossier",
+                    request_database_trail,
+                    "READ",
+                    True,
+                    bsn_external,
                 )
 
         # Encrypt the result using provided public key from the frontend
@@ -307,8 +321,8 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
         # create a new audit trail
         logger.info("Sucessfully exported information. READ User info: %s", request_log)
         services.create_audit_trail(
-            "successfully exported information",
-            request_data,
+            "Successfully exported information",
+            request_database_trail,
             "READ",
             True,
             bsn_external,

@@ -175,27 +175,38 @@ def create_audit_trail(
 ):
     user_email = request_data.get("user_email")
     request_data["activity"] = event
-    request_data["source"] = "prod/svbz"
-    auth_key = "UNAUTHORIZED"
-    if is_authenticated:
-        auth_key = "uzi-pas/client-cert/access_token"
-    request_data["authorization"] = auth_key
-    request_data["user_role_text"] = request_data.get("user_role")
-    request_data["user_role"] = "05"
-    request_data["consent_profile"] = "Geen bijzonderheden"
-    request_data["access_control"] = "TTTF"
-    request_data["relation"] = "onbekend"
+    if not is_authenticated:
+        request_data["authorization"] = "UNAUTHORIZED"
     key = rawkey_from_file("audit_db_key")
     request_data = json.dumps(request_data)
     request_data = encrypt_value(request_data, key, Base64Encoder)
     with database.connect().cursor() as cursor:
+        columns = [
+            "user_email",
+            "request",
+            "bsn_external",
+            "event_code",
+            "action_code",
+            "allowed_admin_view",
+            "failed",
+        ]
+        values = [
+            user_email,
+            request_data,
+            bsn_external,
+            "010001",
+            action_code,
+            True,
+            is_authenticated,
+        ]
+
         # fmt: off
         sql = (
-            'INSERT INTO public.audit_trails '
-            '(user_email, request, bsn_external, event_code, action_code, allowed_admin_view ) '
-            'VALUES (%s, %s, %s, %s, %s, %s)'
-        )
-        values = [user_email, request_data, bsn_external, "010001", action_code, True]
-
+                "INSERT INTO public.audit_trails " # nosec test method
+                "({}) VALUES ({})".format(
+                    ", ".join(columns),
+                    ', '.join(['%s'] * len(columns))
+                )
+            )
         # fmt: on
         cursor.execute(sql, values)

@@ -166,7 +166,7 @@ def test_validate_request(client, test_db):
     assert audit_trails[0]["user_email"] == "testgebruiker@rijksoverheid.nl"
     assert audit_trails[0]["request"]
     assert audit_trails[0]["created_at"]
-    assert not audit_trails[0]["failed"]
+    assert audit_trails[0]["failed"]
 
     # Testing if missing or undefined token fails
     response = client.post(
@@ -192,7 +192,7 @@ def test_validate_request(client, test_db):
     assert audit_trails[1]["user_email"] == "testgebruiker@rijksoverheid.nl"
     assert audit_trails[1]["request"]
     assert audit_trails[1]["created_at"]
-    assert not audit_trails[1]["failed"]
+    assert audit_trails[1]["failed"]
 
     # Testing correct token passes
     private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
@@ -223,7 +223,7 @@ def test_validate_request(client, test_db):
     audit_trails = get_audit_trails()
     assert audit_trails[2]["user_email"] == "testgebruiker@rijksoverheid.nl"
     assert audit_trails[2]["created_at"]
-    assert audit_trails[2]["failed"]
+    assert not audit_trails[2]["failed"]
 
     # Test if the audit trail contains correct information
     assert audit_trails[2]["request"] == {
@@ -369,7 +369,7 @@ def test_lookup_bsn(client, test_db):
     assert audit_trails[0]["user_email"] == "testgebruiker@rijksoverheid.nl"
     assert audit_trails[0]["request"]
     assert audit_trails[0]["created_at"]
-    assert audit_trails[0]["failed"]
+    assert not audit_trails[0]["failed"]
 
 
 def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
@@ -469,4 +469,4 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
     assert audit_trails[1]["user_email"] == "testgebruiker@rijksoverheid.nl"
     assert audit_trails[1]["request"]
     assert audit_trails[1]["created_at"]
-    assert audit_trails[1]["failed"]
+    assert not audit_trails[1]["failed"]

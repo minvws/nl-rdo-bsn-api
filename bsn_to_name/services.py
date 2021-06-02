@@ -175,8 +175,11 @@ def create_audit_trail(
 ):
     user_email = request_data.get("user_email")
     request_data["activity"] = event
+    failed = False
     if not is_authenticated:
         request_data["authorization"] = "UNAUTHORIZED"
+        failed = True
+
     key = rawkey_from_file("audit_db_key")
     request_data = json.dumps(request_data)
     request_data = encrypt_value(request_data, key, Base64Encoder)
@@ -197,7 +200,7 @@ def create_audit_trail(
             "010001",
             action_code,
             True,
-            is_authenticated,
+            failed,
         ]
 
         # fmt: off

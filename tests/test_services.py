@@ -141,12 +141,15 @@ def test_validate_configured_access_token():
 
 
 def test_validate_request(client, test_db):
+    private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
+    private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
+    public_key = private_key.public_key
     # Testing if partial token fails
     response = client.post(
         "/lookup",
         json={
-            "bsn": "something",
-            "date_of_birth": "something",
+            "bsn": encrypt_test_value("000000012", public_key),
+            "date_of_birth": encrypt_test_value("01051970", public_key),
             "public_key": "something",
             "user_email": "testgebruiker@rijksoverheid.nl",
             "user_name": "test gebruiker",
@@ -172,8 +175,8 @@ def test_validate_request(client, test_db):
     response = client.post(
         "/lookup",
         json={
-            "bsn": "something",
-            "date_of_birth": "something",
+            "bsn": encrypt_test_value("000000012", public_key),
+            "date_of_birth": encrypt_test_value("01051970", public_key),
             "public_key": "something",
             "user_email": "testgebruiker@rijksoverheid.nl",
             "user_name": "test gebruiker",

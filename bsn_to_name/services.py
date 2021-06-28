@@ -1,11 +1,19 @@
 import json
 from typing import Tuple
+import time
+import secrets
+import base64
 import nacl.hash
 import nacl.utils
 import nacl.secret
 import nacl.public
+from nacl.secret import SecretBox
 from nacl.encoding import Base64Encoder
 from nacl.encoding import HexEncoder
+from jwkest.jwk import RSAKey, rsa_load
+from jwkest import jws
+from jwkest.jws import JWS
+
 from bsn_to_name import database
 from bsn_to_name.bsn import (
     BSNOpvragenService,
@@ -125,6 +133,52 @@ def request_dossiers_from_bsn(
     return out, bsn_external
 
 
+def encrypt_bsn_for_jwt_token(plaintext: str):
+    nonce = nacl.utils.random(SecretBox.NONCE_SIZE)
+    raw_local_enc_key = rawkey_from_file("REDIS_BSN_PUBLIC_KEY")
+    secret_box = SecretBox(raw_local_enc_key, encoder=Base64Encoder)
+    encrypted_msg = secret_box.encrypt(plaintext.encode(), nonce=nonce)
+    payload = {
+        "payload": Base64Encoder.encode(encrypted_msg.ciphertext).decode(),
+        "nonce": Base64Encoder.encode(encrypted_msg.nonce).decode(),
+    }
+    return base64.b64encode(json.dumps(payload).encode())
+
+
+def generate_jwt_token_from_bsn(bsn: str):
+    id_token_lifetime = int(config["JWT"]["LIFETIME"])
+
+    # Create access token
+    access_token_value = {
+        "iss": config["JWT"]["ISS"],
+        "sub": "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe",
+        "aud": [config["JWT"]["AUD"]],
+        "iat": int(time.time()),
+        "exp": int(time.time()) + id_token_lifetime,
+    }
+    # Generate access token hash
+    at_hash = jws.left_hash(json.dumps(access_token_value).encode("utf-8"), "HS256")
+
+    # Encrypt BSN using secretBox
+    encrypted_bsn = encrypt_bsn_for_jwt_token(bsn)
+    redis_access_key = config["JWT"]["REDIS_PREFIX"] + at_hash
+
+    # Store access_key and BSN in Redis database
+    redis_connection = database.redis_connect()
+    redis_connection.set(redis_access_key, encrypted_bsn)
+
+    # Create JWT token
+    access_token_value["at_hash"] = at_hash
+    access_token_value["nonce"] = secrets.token_urlsafe()
+    jws_object = JWS(json.dumps(access_token_value), alg="RS256")
+
+    # Sign JWT token using RSA key
+    signing_key = RSAKey(
+        key=rsa_load(config["JWT"]["RSA_SIGNING_KEY"]), alg="RS256", kid="RSAKEYID"
+    )
+    return jws_object.sign_compact([signing_key])
+
+
 def rawkey_from_file(filename_ini_value: str = "BSN_LOOKUP_KEY"):
     keyfile = config["DEFAULT"][filename_ini_value]
     with open(keyfile, "r") as infile:
@@ -167,6 +221,7 @@ def encrypt_request(data, public_key):
         "prefixSurname": encrypt_value(data["prefixSurname"], public_key),
         "location": encrypt_value(data["location"], public_key),
         "dossiers": encrypt_value(json.dumps(data["dossiers"]), public_key),
+        "jwt": encrypt_value(data["jwt"], public_key),
     }
 
 

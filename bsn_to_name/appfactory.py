@@ -307,6 +307,19 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
                     bsn_external,
                 )
 
+        # Generate JWT token to access inge-4
+        try:
+            jwt = services.generate_jwt_token_from_bsn(decrypted_data.get("bsn"))
+        # pylint: disable=broad-except
+        except Exception as error:
+            logger.warning("Failed to create JWT token %s", error)
+            return (
+                jsonify({"errors": ["Failed to create JWT token"]}),
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+            )
+
+        bsn_result["jwt"] = jwt
+
         # Encrypt the result using provided public key from the frontend
         out = services.encrypt_request(bsn_result, public_key)
         if not out:

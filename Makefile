@@ -17,10 +17,10 @@ clean:  ## Remove the virtual environment
 	@rm -rf .venv
 
 run: venv
-	. .venv/bin/activate && export FLASK_APP=bsn_to_name.appfactory && export FLASK_ENV=development && python -m flask run
+	. .venv/bin/activate && export FLASK_APP=bsn_to_name.appfactory && export FLASK_ENV=development && python -m flask run -h 0.0.0.0
 
 run-prod: venv
-	. .venv/bin/activate && export FLASK_APP=bsn_to_name.appfactory && export FLASK_ENV=production && python -m flask run
+	. .venv/bin/activate && export FLASK_APP=bsn_to_name.appfactory && export FLASK_ENV=production && python -m flask run -h 0.0.0.0
 
 wsgi: venv
 	# Test if the wsgi file starts an app. The app.run should not be called.

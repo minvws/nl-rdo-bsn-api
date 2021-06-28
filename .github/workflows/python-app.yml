@@ -53,7 +53,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           make venv
-          sudo apt install easy-rsa softhsm2 libsofthsm2 gnutls-bin libengine-pkcs11-openssl php
       - name: Create config
         run: cp monster.conf.example monster.conf
       - name: Create EC keypair
@@ -66,5 +65,13 @@ jobs:
       - name: Create dossiers DB key (for testing)
         run: |
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/dossier_db_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/dossier_db_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
+      - name: Create Redis BSN key (for testing)
+        run: |
+          php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/redis_bsn_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/redis_bsn_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
+      - name: Create redis DB (for testing)
+        run: |
+          php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/redis_bsn_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/redis_bsn_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
+      - name: Create RSA signing key (for testing)
+        run: openssl genrsa -out secrets/private_unencrypted.pem 2048
       - name: Test with unittest
         run: HARRIE_RUNNER=GITHUB_ACTION SOFTHSM2_CONF=$(pwd)/softhsm2.conf make test

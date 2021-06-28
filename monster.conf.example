@@ -6,9 +6,6 @@ SBVZ_CERT = secrets/bsn-server-test-crt.key
 SBVZ_WSDL_ENVIRONMENT = dev
 SBVZ_WSDL_FOLDER = bsn_to_name/sbvz/wsdl
 
-# Where pii_key.key and pii_salt.key are stored. These are created with `make keys`
-SECRETS_STORE = secrets
-
 # Without sending an access token as listed below, nothing is performed. These tokens are a surrogate CSRF protection.
 # The format of these tokens is free form, but at least 64 characters are expected per token. This allows you to
 # embed user or client names.
@@ -24,6 +21,9 @@ AUDIT_DB_KEY = secrets/audit_db_key.pub
 # Private key to decrypt dossier data from backend_db database,
 # monster needs to return information from additional dossiers
 DOSSIER_DB_KEY = secrets/dossier_db_key.priv
+
+# Public key to encrypt BSN in Redis database
+REDIS_BSN_PUBLIC_KEY = secrets/redis_bsn_key.pub
 
 # Salt used to create a hash for dossiers
 DOSSIER_STATIC_SALT = aaaaaaaaaaaaaaaa
@@ -60,3 +60,30 @@ HEALTH_BSN = 999990007
 # This (test) date of birth will be used in the health check endpoint
 # Please note, format as follows: YYYYMMDD or YYYY-MM-DD
 HEALTH_DATE_OF_BIRTH = 19500102
+
+[REDIS]
+# Redis database will be used to store encrypted access_token + BSN 
+HOST=127.0.0.9
+PORT=6379
+
+# Enable / Disable SSL connection
+SSL_ENABLED=false
+
+# Add SSL settings (is optional if SSL_ENABLED is false)
+SSL_KEYFILE=
+SSL_CERTFILE=
+SSL_CERT_REQS=
+SSL_CA_CERTS=
+
+[JWT]
+# JWT settings
+# Issuer
+ISS = https://tvs.acc.coronacheck.nl
+# Audience
+AUD = cc_web
+# Lifetime of the token
+LIFETIME = 600
+# Prefix used to store access key + access_token hash in Redis DB
+REDIS_PREFIX = TVS:
+# RSA key to sign JWT token
+RSA_SIGNING_KEY = secrets/private_unencrypted.pem

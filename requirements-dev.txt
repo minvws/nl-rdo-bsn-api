@@ -7,3 +7,4 @@ pip-tools
 requests-mock
 mypy
 pylint
+testcontainers

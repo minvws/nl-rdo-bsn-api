@@ -1,0 +1,62 @@
+[DEFAULT]
+# SBVZ/BVBSN communication settings
+# Note: the cert cannot be encrypted since the request library does not understand that.
+SBVZ_CERT = secrets/bsn-server-test-crt.key
+# prod, stag, dev
+SBVZ_WSDL_ENVIRONMENT = dev
+SBVZ_WSDL_FOLDER = bsn_to_name/sbvz/wsdl
+
+# Where pii_key.key and pii_salt.key are stored. These are created with `make keys`
+SECRETS_STORE = secrets
+
+# Without sending an access token as listed below, nothing is performed. These tokens are a surrogate CSRF protection.
+# The format of these tokens is free form, but at least 64 characters are expected per token. This allows you to
+# embed user or client names.
+ACCESS_TOKEN = client1-BRBA-demo_access_token_replace_me_with_one_or_more_token
+
+# Key file for zkvi decryption (EC key / also in h3)
+BSN_LOOKUP_KEY = secrets/zkvi.priv
+
+# Public key to encrypt data when writing to backend_db database,
+# monster is not allowed to decrypt other audit trail entries only encrypt them.
+AUDIT_DB_KEY = secrets/audit_db_key.pub
+
+# Private key to decrypt dossier data from backend_db database,
+# monster needs to return information from additional dossiers
+DOSSIER_DB_KEY = secrets/dossier_db_key.priv
+
+# Salt used to create a hash for dossiers
+DOSSIER_STATIC_SALT = aaaaaaaaaaaaaaaa
+
+# Development only: Allow to return mocked data and skip talking to the actual bsn endpoint
+USE_FAKE_SBVZ_DATA = true
+
+# Setup database connection
+DB_HOST=backend_db
+DB_PORT=5432
+DB_NAME=backend_db
+DB_USER=monster
+DB_PASS=monster
+
+# If you want to support database SSL authentication, fill in below parameters.
+# Documentation: https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-PARAMKEYWORDS
+# (sslmode) None or disable will not use ssl
+DB_SSL_MODE = disable
+# (sslrootcert) Path to file, for example see SBVZ_CERT above
+DB_SSL_ROOTCERT =
+# (sslcert) Path to file, for example see SBVZ_CERT above
+DB_SSL_CERT =
+# (sslkey)
+DB_SSL_KEY =
+
+# Logging settings
+LOGLEVEL=DEBUG
+LOGFORMAT = [%%(levelname)s] [%%(asctime)-15s] (%%(threadName)-10s) %%(message)s
+LOGLOCATION=/dev/log
+
+# This (test) BSN will be used in the health check endpoint
+HEALTH_BSN = 999990007
+
+# This (test) date of birth will be used in the health check endpoint
+# Please note, format as follows: YYYYMMDD or YYYY-MM-DD
+HEALTH_DATE_OF_BIRTH = 19500102

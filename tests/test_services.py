@@ -4,7 +4,10 @@ import nacl.hash
 import nacl.utils
 import nacl.secret
 import nacl.public
-from bsn_to_name import database
+from jwkest.jws import JWS
+from jwkest import jws
+from jwkest.jwk import RSAKey, rsa_load
+from bsn_to_name import config, database
 from bsn_to_name.appfactory import create_app
 from nacl.encoding import HexEncoder
 from nacl.encoding import Base64Encoder
@@ -24,6 +27,19 @@ def get_test_rawkey_from_file(keyfile):
 def decrypt_test_value(value, private_key):
     box = nacl.public.SealedBox(private_key)
     value_decrypted = box.decrypt(value, encoder=HexEncoder)
+    return (
+        value_decrypted.decode()
+        if isinstance(value_decrypted, bytes)
+        else value_decrypted
+    )
+
+
+def decrypt_test_secretbox_value(value, private_key):
+    box = nacl.secret.SecretBox(private_key, encoder=Base64Encoder)
+    nonce = Base64Encoder.decode(value["nonce"])
+    value_decrypted = box.decrypt(
+        value["payload"], nonce, encoder=Base64Encoder
+    ).decode()
     return (
         value_decrypted.decode()
         if isinstance(value_decrypted, bytes)
@@ -249,7 +265,7 @@ def test_validate_request(client, test_db):
     }
 
 
-def test_required_fields(client, test_db):
+def test_required_fields(client, test_db, redis_connection):
     response = client.post(
         "/lookup",
         json={
@@ -319,7 +335,7 @@ def test_required_fields(client, test_db):
     assert json_data == {"errors": ["Failed to decrypt data"]}
 
 
-def test_lookup_bsn(client, test_db):
+def test_lookup_bsn(client, test_db, caplog, redis_connection):
     private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
     private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
     public_key = private_key.public_key
@@ -351,6 +367,7 @@ def test_lookup_bsn(client, test_db):
     assert data.get("prefixSurname")
     assert data.get("surname")
     assert data.get("location")
+    assert data.get("jwt")
     assert not data.get("errors")
 
     # Data should be encrypted
@@ -368,14 +385,62 @@ def test_lookup_bsn(client, test_db):
     )
     assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
 
+    # Test JWT token
+    assert decrypt_test_value(data["jwt"], frontend_private_key)
+    decrypted_jwt_value = decrypt_test_value(data["jwt"], frontend_private_key)
+    jws_object = JWS()
+    signing_key = RSAKey(
+        key=rsa_load("secrets/private_unencrypted.pem"), alg="RS256", kid="RSAKEYID"
+    )
+    decoded_jwt_token = jws_object.verify_compact(
+        decrypted_jwt_value, keys=[signing_key], allow_none=True
+    )
+    assert decoded_jwt_token["iss"] == config.config["JWT"]["ISS"]
+    assert (
+        decoded_jwt_token["sub"]
+        == "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe"
+    )
+    assert decoded_jwt_token["aud"] == [config.config["JWT"]["AUD"]]
+    assert decoded_jwt_token["iat"]
+    assert decoded_jwt_token["nonce"]
+    assert decoded_jwt_token["exp"] == decoded_jwt_token["iat"] + int(
+        config.config["JWT"]["LIFETIME"]
+    )
+
+    access_token_value = {
+        "iss": config.config["JWT"]["ISS"],
+        "sub": "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe",
+        "aud": [config.config["JWT"]["AUD"]],
+        "iat": int(decoded_jwt_token["iat"]),
+        "exp": int(decoded_jwt_token["iat"]) + int(config.config["JWT"]["LIFETIME"]),
+    }
+    test_at_hash = jws.left_hash(
+        json.dumps(access_token_value).encode("utf-8"), "HS256"
+    )
+
+    # Test if access token hash is correct
+    assert decoded_jwt_token["at_hash"] == test_at_hash
+
     audit_trails = get_audit_trails()
     assert audit_trails[0]["user_email"] == "testgebruiker@rijksoverheid.nl"
     assert audit_trails[0]["request"]
     assert audit_trails[0]["created_at"]
     assert not audit_trails[0]["failed"]
 
+    # Test if bsn was written to Redis
+    redis_access_key = (
+        config.config["JWT"]["REDIS_PREFIX"] + decoded_jwt_token["at_hash"]
+    )
+    redis_result = redis_connection.get(redis_access_key)
+    assert redis_result
+    redis_result_decoded = json.loads(Base64Encoder.decode(redis_result))
+    decrypted_redis_bsn = decrypt_test_secretbox_value(
+        redis_result_decoded, get_test_rawkey_from_file("secrets/redis_bsn_key.pub")
+    )
+    assert decrypted_redis_bsn == "000000012"
 
-def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
+
+def test_lookup_bsn_with_dossier_data(client, test_db, test_config, redis_connection):
     # Make a hash
     initial_hash = "00000001201051970Achternaam"
     bsn_external = nacl.hash.blake2b(
@@ -456,6 +521,7 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
         == "Tussenvoegsel"
     )
     assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
+    assert decrypt_test_value(data["jwt"], frontend_private_key)
     assert decrypt_test_value(data["dossiers"], frontend_private_key) == json.dumps(
         [
             {
@@ -473,3 +539,51 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config):
     assert audit_trails[1]["request"]
     assert audit_trails[1]["created_at"]
     assert not audit_trails[1]["failed"]
+
+    # Test JWT token
+    assert decrypt_test_value(data["jwt"], frontend_private_key)
+    decrypted_jwt_value = decrypt_test_value(data["jwt"], frontend_private_key)
+    jws_object = JWS()
+    signing_key = RSAKey(
+        key=rsa_load("secrets/private_unencrypted.pem"), alg="RS256", kid="RSAKEYID"
+    )
+    decoded_jwt_token = jws_object.verify_compact(
+        decrypted_jwt_value, keys=[signing_key], allow_none=True
+    )
+    assert decoded_jwt_token["iss"] == config.config["JWT"]["ISS"]
+    assert (
+        decoded_jwt_token["sub"]
+        == "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe"
+    )
+    assert decoded_jwt_token["aud"] == [config.config["JWT"]["AUD"]]
+    assert decoded_jwt_token["iat"]
+    assert decoded_jwt_token["nonce"]
+    assert decoded_jwt_token["exp"] == decoded_jwt_token["iat"] + int(
+        config.config["JWT"]["LIFETIME"]
+    )
+
+    access_token_value = {
+        "iss": config.config["JWT"]["ISS"],
+        "sub": "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe",
+        "aud": [config.config["JWT"]["AUD"]],
+        "iat": int(decoded_jwt_token["iat"]),
+        "exp": int(decoded_jwt_token["iat"]) + int(config.config["JWT"]["LIFETIME"]),
+    }
+    test_at_hash = jws.left_hash(
+        json.dumps(access_token_value).encode("utf-8"), "HS256"
+    )
+
+    # Test if access token hash is correct
+    assert decoded_jwt_token["at_hash"] == test_at_hash
+
+    # Test if bsn was written to Redis
+    redis_access_key = (
+        config.config["JWT"]["REDIS_PREFIX"] + decoded_jwt_token["at_hash"]
+    )
+    redis_result = redis_connection.get(redis_access_key)
+    assert redis_result
+    redis_result_decoded = json.loads(Base64Encoder.decode(redis_result))
+    decrypted_redis_bsn = decrypt_test_secretbox_value(
+        redis_result_decoded, get_test_rawkey_from_file("secrets/redis_bsn_key.pub")
+    )
+    assert decrypted_redis_bsn == "000000012"

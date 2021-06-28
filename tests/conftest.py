@@ -1,7 +1,9 @@
-import pytest
 from pathlib import Path
+import pytest
 from bsn_to_name.appfactory import create_app
 from bsn_to_name import database
+from bsn_to_name import config
+from testcontainers.redis import RedisContainer
 
 
 @pytest.fixture
@@ -64,3 +66,24 @@ def test_db(test_config):
 def file_contents(path):
     with open(path) as f:
         return f.read()
+
+
+@pytest.fixture
+def redis_db_container(test_config):
+    redis_container = RedisContainer()
+    redis_container.start()
+    config.config["REDIS"]["HOST"] = redis_container.get_container_host_ip()
+    config.config["REDIS"]["PORT"] = redis_container.get_exposed_port(
+        redis_container.port_to_expose
+    )
+    print("Running redis service")
+    yield redis_container
+    redis_container.stop()
+
+
+@pytest.fixture
+def redis_connection(redis_db_container):
+    connection = database.redis_connect()
+
+    yield connection
+    connection.close()

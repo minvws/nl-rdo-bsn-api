@@ -1,4 +1,5 @@
 import psycopg2
+import redis
 from bsn_to_name.config import config
 
 
@@ -22,3 +23,19 @@ def connect(database_name=None, user=None, password=None):
     connection = psycopg2.connect(connection_string)
     connection.set_session(autocommit=True)
     return connection
+
+
+def redis_connect():
+    if config["REDIS"]["SSL_ENABLED"] is True:
+        return redis.StrictRedis(
+            decode_responses=True,
+            host=config["REDIS"]["HOST"],
+            port=config["REDIS"]["PORT"],
+            ssl=config["REDIS"]["SSL_ENABLED"],
+            ssl_keyfile=config["REDIS"]["SSL_KEYFILE"],
+            ssl_certfile=config["REDIS"]["SSL_CERTFILE"],
+            ssl_cert_reqs=config["REDIS"]["SSL_CERT_REQS"],
+            ssl_ca_certs=config["REDIS"]["SSL_CA_CERTS"],
+        )
+
+    return redis.Redis(host=config["REDIS"]["HOST"], port=config["REDIS"]["PORT"])

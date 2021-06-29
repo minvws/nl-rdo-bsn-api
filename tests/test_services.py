@@ -7,7 +7,8 @@ import nacl.public
 from jwkest.jws import JWS
 from jwkest import jws
 from jwkest.jwk import RSAKey, rsa_load
-from bsn_to_name import config, database
+from bsn_to_name.bsn.models import Resultaat
+from bsn_to_name import config, database, services
 from bsn_to_name.appfactory import create_app
 from nacl.encoding import HexEncoder
 from nacl.encoding import Base64Encoder
@@ -154,6 +155,255 @@ def test_validate_configured_access_token():
                 "access_token": "client1-BRBA-demo_access_token_replace_me_with_one_or_more_token",
             }
         )
+
+
+def test_validate_salt_length():
+    with pytest.raises(SystemError, match=r".*bytes.*"):
+        create_app(
+            {
+                "access_token": "client1-BRBA-aaaa_access_token_testing_me_with_one_or_more_token",
+                "dossier_static_salt": "aaaaaaaaaaaaaaaab",
+            }
+        )
+
+    with pytest.raises(SystemError, match=r".*dossier_static_salt.*"):
+        create_app(
+            {
+                "access_token": "client1-BRBA-aaaa_access_token_testing_me_with_one_or_more_token",
+                "dossier_static_salt": "",
+            }
+        )
+
+
+def test_disable_jwt(client, test_db, caplog):
+    config.config["JWT"]["ENABLED"] = "False"
+    private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
+    private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
+    public_key = private_key.public_key
+
+    frontend_private_key = nacl.public.PrivateKey.generate()
+    frontend_public_key = frontend_private_key.public_key
+
+    response = client.post(
+        "/lookup",
+        json={
+            "bsn": encrypt_test_value("000000012", public_key),
+            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "public_key": bytes(frontend_public_key).hex(),
+            "user_email": "testgebruiker@rijksoverheid.nl",
+            "user_name": "test gebruiker",
+            "access_token": TEST_ACCESS_TOKEN,
+            "user_role": "registrant",
+            "organisation": "12345678",
+            "admin_email": "testadmin@rijksoverheid.nl",
+            "admin_name": "test admin",
+        },
+    )
+
+    json_data = response.get_json()
+    data = json_data.get("data")
+
+    assert data
+    assert data.get("firstNames")
+    assert data.get("prefixSurname")
+    assert data.get("surname")
+    assert data.get("location")
+    # JWT should be disabled
+    assert not data.get("jwt")
+    assert not data.get("errors")
+
+    # Data should be encrypted
+    assert data.get("firstNames") != "Voornaam"
+    assert data.get("surname") != "Achternaam"
+    assert data.get("prefixSurname") != "Tussenvoegsel"
+    assert data.get("dossiers") != []
+
+
+def test_enable_jwt(client, test_db, caplog, redis_connection):
+    config.config["JWT"]["ENABLED"] = "True"
+    private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
+    private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
+    public_key = private_key.public_key
+
+    frontend_private_key = nacl.public.PrivateKey.generate()
+    frontend_public_key = frontend_private_key.public_key
+
+    response = client.post(
+        "/lookup",
+        json={
+            "bsn": encrypt_test_value("000000012", public_key),
+            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "public_key": bytes(frontend_public_key).hex(),
+            "user_email": "testgebruiker@rijksoverheid.nl",
+            "user_name": "test gebruiker",
+            "access_token": TEST_ACCESS_TOKEN,
+            "user_role": "registrant",
+            "organisation": "12345678",
+            "admin_email": "testadmin@rijksoverheid.nl",
+            "admin_name": "test admin",
+        },
+    )
+
+    json_data = response.get_json()
+    data = json_data.get("data")
+
+    assert data
+    assert data.get("firstNames")
+    assert data.get("prefixSurname")
+    assert data.get("surname")
+    assert data.get("location")
+    # JWT should be enabled
+    assert data.get("jwt")
+    assert not data.get("errors")
+
+    # Data should be encrypted
+    assert data.get("firstNames") != "Voornaam"
+    assert data.get("surname") != "Achternaam"
+    assert data.get("prefixSurname") != "Tussenvoegsel"
+    assert data.get("dossiers") != []
+
+
+def test_validate_bsn_result(caplog):
+    config.config["DEFAULT"]["ALLOW_YEAR_FORMAT"] = "False"
+    bsn_result = {
+        "Geboortedatum": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="19700102"
+        ),
+        "Woonplaatsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
+        ),
+        "Voornamen": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-first-name"
+        ),
+        "VoorvoegselGeslachtsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-prefix-surname"
+        ),
+        "Geslachtsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-surname"
+        ),
+    }
+
+    # Entering full date of birth and comparing with result
+    # Should return valid results
+    result = services.validate_bsn_result(bsn_result, "1970-01-02")
+    assert result == {
+        "firstNames": "Test-first-name",
+        "surname": "Test-surname",
+        "prefixSurname": "Test-prefix-surname",
+        "location": "Den Haag",
+    }
+
+
+def test_validate_bsn_result_with_year_enabled(caplog):
+    config.config["DEFAULT"]["ALLOW_YEAR_FORMAT"] = "True"
+    bsn_result = {
+        "Geboortedatum": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="19700102"
+        ),
+        "Woonplaatsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
+        ),
+        "Voornamen": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-first-name"
+        ),
+        "VoorvoegselGeslachtsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-prefix-surname"
+        ),
+        "Geslachtsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-surname"
+        ),
+    }
+
+    # Entering full date of birth and comparing with result
+    # Should return valid results (Regardless of ALLOW_YEAR_FORMAT config value)
+    result = services.validate_bsn_result(bsn_result, "1970-01-02")
+    assert result == {
+        "firstNames": "Test-first-name",
+        "surname": "Test-surname",
+        "prefixSurname": "Test-prefix-surname",
+        "location": "Den Haag",
+    }
+
+
+def test_validate_bsn_result_with_year(caplog):
+    config.config["DEFAULT"]["ALLOW_YEAR_FORMAT"] = "True"
+    bsn_result = {
+        "Geboortedatum": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="19700102"
+        ),
+        "Woonplaatsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
+        ),
+        "Voornamen": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-first-name"
+        ),
+        "VoorvoegselGeslachtsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-prefix-surname"
+        ),
+        "Geslachtsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-surname"
+        ),
+    }
+
+    # Entering only the year and comparing with result
+    # Should return valid results (Using ALLOW_YEAR_FORMAT config value)
+    result = services.validate_bsn_result(bsn_result, "1970")
+    assert result == {
+        "firstNames": "Test-first-name",
+        "surname": "Test-surname",
+        "prefixSurname": "Test-prefix-surname",
+        "location": "Den Haag",
+    }
+
+
+def test_validate_bsn_result_with_year_no_config_enabled(caplog):
+    config.config["DEFAULT"]["ALLOW_YEAR_FORMAT"] = "False"
+    bsn_result = {
+        "Geboortedatum": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="19700102"
+        ),
+        "Woonplaatsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
+        ),
+        "Voornamen": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-first-name"
+        ),
+        "VoorvoegselGeslachtsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-prefix-surname"
+        ),
+        "Geslachtsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-surname"
+        ),
+    }
+    # Entering only the year and comparing with result
+    # Should raise exception (ALLOW_YEAR_FORMAT disabled)
+    with pytest.raises(services.BsnNoMatchWithBirthDate):
+        services.validate_bsn_result(bsn_result, "1970")
+
+
+def test_validate_bsn_result_with_missing_year_config(caplog):
+    del config.config["DEFAULT"]["ALLOW_YEAR_FORMAT"]
+    bsn_result = {
+        "Geboortedatum": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="19700102"
+        ),
+        "Woonplaatsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
+        ),
+        "Voornamen": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-first-name"
+        ),
+        "VoorvoegselGeslachtsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-prefix-surname"
+        ),
+        "Geslachtsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-surname"
+        ),
+    }
+    # Entering only the year and comparing with result
+    # Should raise exception (ALLOW_YEAR_FORMAT removed from config)
+    with pytest.raises(services.BsnNoMatchWithBirthDate):
+        services.validate_bsn_result(bsn_result, "1970")
 
 
 def test_validate_request(client, test_db):

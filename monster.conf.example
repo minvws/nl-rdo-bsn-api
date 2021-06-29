@@ -61,6 +61,9 @@ HEALTH_BSN = 999990007
 # Please note, format as follows: YYYYMMDD or YYYY-MM-DD
 HEALTH_DATE_OF_BIRTH = 19500102
 
+# Allows year for date_of_birth (YYYY) as well as YYYY-MM-DD
+ALLOW_YEAR_FORMAT = False
+
 [REDIS]
 # Redis database will be used to store encrypted access_token + BSN 
 HOST=127.0.0.9
@@ -77,11 +80,13 @@ SSL_CA_CERTS=
 
 [JWT]
 # JWT settings
+ENABLED = True
 # Issuer
 ISS = https://tvs.acc.coronacheck.nl
 # Audience
 AUD = cc_web
 # Lifetime of the token
+# NOTE: This lifetime setting should be the same as on inge-6!
 LIFETIME = 600
 # Prefix used to store access key + access_token hash in Redis DB
 REDIS_PREFIX = TVS:

@@ -61,8 +61,23 @@ def request_name_from_bsn(bsn: str, date_of_birth: str, use_fake_data: bool) -> 
             "BSN: Person not found or received other error messages"
         )
 
+    return validate_bsn_result(bsn_result, date_of_birth)
+
+
+def validate_bsn_result(bsn_result, date_of_birth):
     date_of_birth = date_of_birth.replace("-", "")
-    if bsn_result["Geboortedatum"].Werkelijk != date_of_birth:
+    bsn_result_date = bsn_result["Geboortedatum"].Werkelijk
+    allow_year_in_config = "ALLOW_YEAR_FORMAT" in config["DEFAULT"]
+    allow_year_format = (
+        allow_year_in_config
+        and config["DEFAULT"]["ALLOW_YEAR_FORMAT"].lower() == "true"
+    )
+    if allow_year_format and len(date_of_birth) == 4:
+        if bsn_result_date[0:4] != date_of_birth:
+            raise BsnNoMatchWithBirthDate(
+                "BSN: Failed because date of birth not identical."
+            )
+    elif bsn_result_date != date_of_birth:
         raise BsnNoMatchWithBirthDate(
             "BSN: Failed because date of birth not identical."
         )
@@ -215,14 +230,17 @@ def encrypt_value(value, public_key, encoding=HexEncoder):
 
 
 def encrypt_request(data, public_key):
-    return {
+    encrypted_data = {
         "firstNames": encrypt_value(data["firstNames"], public_key),
         "surname": encrypt_value(data["surname"], public_key),
         "prefixSurname": encrypt_value(data["prefixSurname"], public_key),
         "location": encrypt_value(data["location"], public_key),
         "dossiers": encrypt_value(json.dumps(data["dossiers"]), public_key),
-        "jwt": encrypt_value(data["jwt"], public_key),
     }
+    if "jwt" in data:
+        encrypted_data["jwt"] = encrypt_value(data["jwt"], public_key)
+
+    return encrypted_data
 
 
 def create_audit_trail(

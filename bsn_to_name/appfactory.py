@@ -42,8 +42,12 @@ def configure(test_config) -> None:
     # Overwrite any default settings during test.
     if test_config:
         config["DEFAULT"]["ACCESS_TOKEN"] = test_config.get("access_token")
-        if test_config.get("db_name"):
-            config["DEFAULT"]["DB_NAME"] = test_config.get("db_name")
+        if "db_name" in test_config:
+            config["DEFAULT"]["db_name"] = test_config.get("db_name")
+        if "dossier_static_salt" in test_config:
+            config["DEFAULT"]["dossier_static_salt"] = test_config.get(
+                "dossier_static_salt"
+            )
 
     validate_configured_access_token()
     validate_database_connection()
@@ -52,6 +56,13 @@ def configure(test_config) -> None:
     for key in keys:
         if not os.path.exists(config["DEFAULT"][key]):
             raise SystemError("{} is not defined. configure it.".format(key))
+
+    if not config["DEFAULT"].get("dossier_static_salt"):
+        raise SystemError("dossier_static_salt is not defined in monster.conf!")
+
+    # Check if dossier static salt is configured correctly
+    if len(config["DEFAULT"]["dossier_static_salt"]) > 16:
+        raise SystemError("dossier_static_salt must be no longer than 16 bytes!")
 
 
 def validate_database_connection() -> None:
@@ -160,6 +171,7 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
 
     @app.route("/lookup", methods=["POST"])
     def lookup():  # pylint: disable=unused-variable
+        # pylint: disable=too-many-branches
         # pylint: disable=too-many-locals
         request_data = request.get_json(force=True)
 
@@ -308,17 +320,18 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
                 )
 
         # Generate JWT token to access inge-4
-        try:
-            jwt = services.generate_jwt_token_from_bsn(decrypted_data.get("bsn"))
-        # pylint: disable=broad-except
-        except Exception as error:
-            logger.warning("Failed to create JWT token %s", error)
-            return (
-                jsonify({"errors": ["Failed to create JWT token"]}),
-                HTTPStatus.INTERNAL_SERVER_ERROR,
-            )
+        if "ENABLED" in config["JWT"] and config["JWT"]["ENABLED"].lower() == "true":
+            try:
+                jwt = services.generate_jwt_token_from_bsn(decrypted_data.get("bsn"))
+            # pylint: disable=broad-except
+            except Exception as error:
+                logger.warning("Failed to create JWT token %s", error)
+                return (
+                    jsonify({"errors": ["Failed to create JWT token"]}),
+                    HTTPStatus.INTERNAL_SERVER_ERROR,
+                )
 
-        bsn_result["jwt"] = jwt
+            bsn_result["jwt"] = jwt
 
         # Encrypt the result using provided public key from the frontend
         out = services.encrypt_request(bsn_result, public_key)

@@ -75,3 +75,6 @@ testcase: venv ## Perform a single testcase, for example make testcase case=my_t
 
 keys-dev:
 	./tools/setup_keys.sh && ./tools/setup_hsm_keys.sh
+
+create-dossier:
+	@. .venv/bin/activate; python tools/create_dummy_dossier.py

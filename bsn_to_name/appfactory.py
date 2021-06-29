@@ -137,7 +137,7 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
                 "HEALTH_DATE_OF_BIRTH", "19500102"
             )
             bsn_result = services.request_name_from_bsn(
-                health_bsn, health_date_of_birth, False
+                health_bsn, health_date_of_birth, None, False
             )
         # pylint: disable=broad-except
         except Exception as error:
@@ -178,6 +178,7 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
         # Unpack request data
         bsn = request_data.get("bsn")
         date_of_birth = request_data.get("date_of_birth")
+        postal_code = request_data.get("postal_code")
         public_key = request_data.get("public_key")
         user_email = request_data.get("user_email")
         user_name = request_data.get("user_name")
@@ -187,7 +188,6 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
         admin_name = request_data.get("admin_name")
         fields = {
             "bsn": bsn,
-            "date_of_birth": date_of_birth,
             "public_key": public_key,
             "user_email": user_email,
             "user_name": user_name,
@@ -230,10 +230,21 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
                     HTTPStatus.UNPROCESSABLE_ENTITY,
                 )
 
+        if not postal_code and not date_of_birth:
+            logger.info(
+                "Incomplete request attemped, "
+                "missing date_of_birth or postal_code. User info: %s",
+                request_log,
+            )
+            return (
+                jsonify({"errors": ["Missing parameters in request"]}),
+                HTTPStatus.UNPROCESSABLE_ENTITY,
+            )
+
         # Decrypt request_data using private key for this endpoint
         try:
             decrypted_data = services.decrypt_request(
-                {"bsn": bsn, "date_of_birth": date_of_birth}
+                {"bsn": bsn, "date_of_birth": date_of_birth, "postal_code": postal_code}
             )
         # pylint: disable=broad-except
         except Exception as error:
@@ -245,7 +256,13 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
 
         # Overwrite audit db information with decrypted results
         request_database_trail["bsn"] = decrypted_data.get("bsn")
-        request_database_trail["date_of_birth"] = decrypted_data.get("date_of_birth")
+        if decrypted_data.get("postal_code"):
+            request_database_trail["postal_code"] = decrypted_data.get("postal_code")
+
+        if decrypted_data.get("date_of_birth"):
+            request_database_trail["date_of_birth"] = decrypted_data.get(
+                "date_of_birth"
+            )
 
         # Validate access token
         if validate_request(request_data):
@@ -265,6 +282,7 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
             bsn_result = services.request_name_from_bsn(
                 decrypted_data.get("bsn"),
                 decrypted_data.get("date_of_birth"),
+                decrypted_data.get("postal_code"),
                 config["DEFAULT"].get("USE_FAKE_SBVZ_DATA", "").lower() == "true",
             )
         except services.BsnNoMatchWithBirthDate as error:
@@ -286,13 +304,15 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
                 HTTPStatus.INTERNAL_SERVER_ERROR,
             )
 
-        # Do additional lookup of dossier information using hash from bsn and date_of_birth
+        # Do additional lookup of dossier information
+        # using hash from bsn and date_of_birth / postal_code
         # This will allow the user from harrie-3 to view the vaccination history
         # from the person receiving the vaccination
         try:
             dossiers, bsn_external = services.request_dossiers_from_bsn(
                 decrypted_data.get("bsn"),
-                decrypted_data.get("date_of_birth"),
+                decrypted_data.get("date_of_birth")
+                or decrypted_data.get("postal_code"),
                 bsn_result.get("surname"),
             )
         # pylint: disable=broad-except

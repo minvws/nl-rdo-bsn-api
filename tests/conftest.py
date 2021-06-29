@@ -1,9 +1,34 @@
 from pathlib import Path
+from bsn_to_name.bsn.models import Resultaat
 import pytest
 from bsn_to_name.appfactory import create_app
 from bsn_to_name import database
 from bsn_to_name import config
 from testcontainers.redis import RedisContainer
+
+
+@pytest.fixture
+def fake_sbvz_data():
+    # Creates a config that looks like a normal user.
+
+    return {
+        "Geboortedatum": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="19700102"
+        ),
+        "Woonplaatsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
+        ),
+        "Voornamen": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-first-name"
+        ),
+        "VoorvoegselGeslachtsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-prefix-surname"
+        ),
+        "Geslachtsnaam": Resultaat(
+            Afwijkend=None, Opgegeven=None, Werkelijk="Test-surname"
+        ),
+        "Postcode": Resultaat(Afwijkend=None, Opgegeven=None, Werkelijk="1234AB"),
+    }
 
 
 @pytest.fixture

@@ -7,8 +7,7 @@ import nacl.public
 from jwkest.jws import JWS
 from jwkest import jws
 from jwkest.jwk import RSAKey, rsa_load
-from bsn_to_name.bsn.models import Resultaat
-from bsn_to_name import config, database, services
+from bsn_to_name import config, database
 from bsn_to_name.appfactory import create_app
 from nacl.encoding import HexEncoder
 from nacl.encoding import Base64Encoder
@@ -263,149 +262,6 @@ def test_enable_jwt(client, test_db, caplog, redis_connection):
     assert data.get("dossiers") != []
 
 
-def test_validate_bsn_result(caplog):
-    config.config["DEFAULT"]["ALLOW_YEAR_FORMAT"] = "False"
-    bsn_result = {
-        "Geboortedatum": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="19700102"
-        ),
-        "Woonplaatsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
-        ),
-        "Voornamen": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-first-name"
-        ),
-        "VoorvoegselGeslachtsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-prefix-surname"
-        ),
-        "Geslachtsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-surname"
-        ),
-    }
-
-    # Entering full date of birth and comparing with result
-    # Should return valid results
-    result = services.validate_bsn_result(bsn_result, "1970-01-02")
-    assert result == {
-        "firstNames": "Test-first-name",
-        "surname": "Test-surname",
-        "prefixSurname": "Test-prefix-surname",
-        "location": "Den Haag",
-    }
-
-
-def test_validate_bsn_result_with_year_enabled(caplog):
-    config.config["DEFAULT"]["ALLOW_YEAR_FORMAT"] = "True"
-    bsn_result = {
-        "Geboortedatum": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="19700102"
-        ),
-        "Woonplaatsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
-        ),
-        "Voornamen": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-first-name"
-        ),
-        "VoorvoegselGeslachtsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-prefix-surname"
-        ),
-        "Geslachtsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-surname"
-        ),
-    }
-
-    # Entering full date of birth and comparing with result
-    # Should return valid results (Regardless of ALLOW_YEAR_FORMAT config value)
-    result = services.validate_bsn_result(bsn_result, "1970-01-02")
-    assert result == {
-        "firstNames": "Test-first-name",
-        "surname": "Test-surname",
-        "prefixSurname": "Test-prefix-surname",
-        "location": "Den Haag",
-    }
-
-
-def test_validate_bsn_result_with_year(caplog):
-    config.config["DEFAULT"]["ALLOW_YEAR_FORMAT"] = "True"
-    bsn_result = {
-        "Geboortedatum": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="19700102"
-        ),
-        "Woonplaatsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
-        ),
-        "Voornamen": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-first-name"
-        ),
-        "VoorvoegselGeslachtsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-prefix-surname"
-        ),
-        "Geslachtsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-surname"
-        ),
-    }
-
-    # Entering only the year and comparing with result
-    # Should return valid results (Using ALLOW_YEAR_FORMAT config value)
-    result = services.validate_bsn_result(bsn_result, "1970")
-    assert result == {
-        "firstNames": "Test-first-name",
-        "surname": "Test-surname",
-        "prefixSurname": "Test-prefix-surname",
-        "location": "Den Haag",
-    }
-
-
-def test_validate_bsn_result_with_year_no_config_enabled(caplog):
-    config.config["DEFAULT"]["ALLOW_YEAR_FORMAT"] = "False"
-    bsn_result = {
-        "Geboortedatum": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="19700102"
-        ),
-        "Woonplaatsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
-        ),
-        "Voornamen": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-first-name"
-        ),
-        "VoorvoegselGeslachtsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-prefix-surname"
-        ),
-        "Geslachtsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-surname"
-        ),
-    }
-    # Entering only the year and comparing with result
-    # Should raise exception (ALLOW_YEAR_FORMAT disabled)
-    with pytest.raises(services.BsnNoMatchWithBirthDate):
-        services.validate_bsn_result(bsn_result, "1970")
-
-
-def test_validate_bsn_result_with_missing_year_config(caplog):
-    del config.config["DEFAULT"]["ALLOW_YEAR_FORMAT"]
-    bsn_result = {
-        "Geboortedatum": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="19700102"
-        ),
-        "Woonplaatsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
-        ),
-        "Voornamen": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-first-name"
-        ),
-        "VoorvoegselGeslachtsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-prefix-surname"
-        ),
-        "Geslachtsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Test-surname"
-        ),
-    }
-    # Entering only the year and comparing with result
-    # Should raise exception (ALLOW_YEAR_FORMAT removed from config)
-    with pytest.raises(services.BsnNoMatchWithBirthDate):
-        services.validate_bsn_result(bsn_result, "1970")
-
-
 def test_validate_request(client, test_db):
     private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
     private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
@@ -585,6 +441,132 @@ def test_required_fields(client, test_db, redis_connection):
     assert json_data == {"errors": ["Failed to decrypt data"]}
 
 
+def test_no_date_of_birth_provided_but_postal_code(client, test_db, redis_connection):
+    private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
+    private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
+    public_key = private_key.public_key
+
+    frontend_private_key = nacl.public.PrivateKey.generate()
+    frontend_public_key = frontend_private_key.public_key
+
+    response = client.post(
+        "/lookup",
+        json={
+            "bsn": encrypt_test_value("000000012", public_key),
+            # providing postal_code only
+            "postal_code": encrypt_test_value("1234", public_key),
+            "public_key": bytes(frontend_public_key).hex(),
+            "user_email": "testgebruiker@rijksoverheid.nl",
+            "user_name": "test gebruiker",
+            "access_token": TEST_ACCESS_TOKEN,
+            "user_role": "registrant",
+            "organisation": "12345678",
+            "admin_email": "testadmin@rijksoverheid.nl",
+            "admin_name": "test admin",
+        },
+    )
+    json_data = response.get_json()
+
+    data = json_data.get("data")
+
+    assert data
+    assert data.get("firstNames")
+    assert data.get("prefixSurname")
+    assert data.get("surname")
+    assert data.get("location")
+    assert data.get("jwt")
+    assert not data.get("errors")
+
+    # Data should be encrypted
+    assert data.get("firstNames") != "Voornaam"
+    assert data.get("surname") != "Achternaam"
+    assert data.get("prefixSurname") != "Tussenvoegsel"
+    assert data.get("dossiers") != []
+
+    assert decrypt_test_value(data["firstNames"], frontend_private_key) == "Voornaam"
+    assert decrypt_test_value(data["surname"], frontend_private_key) == "Achternaam"
+    assert decrypt_test_value(data["dossiers"], frontend_private_key) == "[]"
+    assert (
+        decrypt_test_value(data["prefixSurname"], frontend_private_key)
+        == "Tussenvoegsel"
+    )
+    assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
+
+    # Test JWT token
+    assert decrypt_test_value(data["jwt"], frontend_private_key)
+    decrypted_jwt_value = decrypt_test_value(data["jwt"], frontend_private_key)
+    jws_object = JWS()
+    signing_key = RSAKey(
+        key=rsa_load("secrets/private_unencrypted.pem"), alg="RS256", kid="RSAKEYID"
+    )
+    decoded_jwt_token = jws_object.verify_compact(
+        decrypted_jwt_value, keys=[signing_key], allow_none=True
+    )
+    assert decoded_jwt_token["iss"] == config.config["JWT"]["ISS"]
+    assert (
+        decoded_jwt_token["sub"]
+        == "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe"
+    )
+    assert decoded_jwt_token["aud"] == [config.config["JWT"]["AUD"]]
+    assert decoded_jwt_token["iat"]
+    assert decoded_jwt_token["nonce"]
+    assert decoded_jwt_token["exp"] == decoded_jwt_token["iat"] + int(
+        config.config["JWT"]["LIFETIME"]
+    )
+
+    access_token_value = {
+        "iss": config.config["JWT"]["ISS"],
+        "sub": "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe",
+        "aud": [config.config["JWT"]["AUD"]],
+        "iat": int(decoded_jwt_token["iat"]),
+        "exp": int(decoded_jwt_token["iat"]) + int(config.config["JWT"]["LIFETIME"]),
+    }
+    test_at_hash = jws.left_hash(
+        json.dumps(access_token_value).encode("utf-8"), "HS256"
+    )
+
+    # Test if access token hash is correct
+    assert decoded_jwt_token["at_hash"] == test_at_hash
+
+    audit_trails = get_audit_trails()
+    assert audit_trails[0]["user_email"] == "testgebruiker@rijksoverheid.nl"
+    assert audit_trails[0]["request"]
+    assert audit_trails[0]["created_at"]
+    assert not audit_trails[0]["failed"]
+    # Test if the audit trail contains correct information
+    assert audit_trails[0]["request"] == {
+        "user_email": "testgebruiker@rijksoverheid.nl",
+        "user_name": "test gebruiker",
+        "user_role": "05",
+        "user_role_text": "registrant",
+        "organisation": "12345678",
+        "admin_email": "testadmin@rijksoverheid.nl",
+        "admin_name": "test admin",
+        "activity_code": "[oid],Monster,010001,'Inzage bsn bij SVZB'",
+        "authorization": "uzi-pas/client-cert/access_token",
+        "consent_profile": "Geen bijzonderheden",
+        "access_control": "TTTF",
+        "source": "prod/svbz",
+        "relation": "onbekend",
+        "bsn": "000000012",
+        # Audit trail should contain postal code
+        "postal_code": "1234",
+        "activity": "User attemped to request information",
+    }
+
+    # Test if bsn was written to Redis
+    redis_access_key = (
+        config.config["JWT"]["REDIS_PREFIX"] + decoded_jwt_token["at_hash"]
+    )
+    redis_result = redis_connection.get(redis_access_key)
+    assert redis_result
+    redis_result_decoded = json.loads(Base64Encoder.decode(redis_result))
+    decrypted_redis_bsn = decrypt_test_secretbox_value(
+        redis_result_decoded, get_test_rawkey_from_file("secrets/redis_bsn_key.pub")
+    )
+    assert decrypted_redis_bsn == "000000012"
+
+
 def test_lookup_bsn(client, test_db, caplog, redis_connection):
     private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
     private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
@@ -676,6 +658,25 @@ def test_lookup_bsn(client, test_db, caplog, redis_connection):
     assert audit_trails[0]["request"]
     assert audit_trails[0]["created_at"]
     assert not audit_trails[0]["failed"]
+
+    assert audit_trails[0]["request"] == {
+        "user_email": "testgebruiker@rijksoverheid.nl",
+        "user_name": "test gebruiker",
+        "user_role": "05",
+        "user_role_text": "registrant",
+        "organisation": "12345678",
+        "admin_email": "testadmin@rijksoverheid.nl",
+        "admin_name": "test admin",
+        "activity_code": "[oid],Monster,010001,'Inzage bsn bij SVZB'",
+        "authorization": "uzi-pas/client-cert/access_token",
+        "consent_profile": "Geen bijzonderheden",
+        "access_control": "TTTF",
+        "source": "prod/svbz",
+        "relation": "onbekend",
+        "bsn": "000000012",
+        "date_of_birth": "01051970",
+        "activity": "User attemped to request information",
+    }
 
     # Test if bsn was written to Redis
     redis_access_key = (

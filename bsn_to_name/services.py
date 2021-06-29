@@ -39,7 +39,13 @@ class BsnNoMatchWithBirthDate(Exception):
     pass
 
 
-def request_name_from_bsn(bsn: str, date_of_birth: str, use_fake_data: bool) -> dict:
+class BsnNoMatchWithPostalCode(Exception):
+    pass
+
+
+def request_name_from_bsn(
+    bsn: str, date_of_birth: str, postal_code: str, use_fake_data: bool
+) -> dict:
     if use_fake_data:
         return FAKE_RESULT
 
@@ -61,26 +67,40 @@ def request_name_from_bsn(bsn: str, date_of_birth: str, use_fake_data: bool) -> 
             "BSN: Person not found or received other error messages"
         )
 
-    return validate_bsn_result(bsn_result, date_of_birth)
+    return validate_bsn_result(bsn_result, date_of_birth, postal_code)
 
 
-def validate_bsn_result(bsn_result, date_of_birth):
-    date_of_birth = date_of_birth.replace("-", "")
+def validate_bsn_result(bsn_result, date_of_birth, postal_code):
     bsn_result_date = bsn_result["Geboortedatum"].Werkelijk
+    bsn_result_postal_code = bsn_result["Postcode"].Werkelijk
     allow_year_in_config = "ALLOW_YEAR_FORMAT" in config["DEFAULT"]
-    allow_year_format = (
-        allow_year_in_config
-        and config["DEFAULT"]["ALLOW_YEAR_FORMAT"].lower() == "true"
-    )
-    if allow_year_format and len(date_of_birth) == 4:
-        if bsn_result_date[0:4] != date_of_birth:
+    if date_of_birth:
+        # Check by date_of_birth
+        date_of_birth = date_of_birth.replace("-", "")
+        allow_year_format = (
+            allow_year_in_config
+            and config["DEFAULT"]["ALLOW_YEAR_FORMAT"].lower() == "true"
+        )
+        if allow_year_format and len(date_of_birth) == 4:
+            if bsn_result_date[0:4] != date_of_birth:
+                raise BsnNoMatchWithBirthDate(
+                    "BSN: Failed because date of birth not identical."
+                )
+        elif bsn_result_date != date_of_birth:
             raise BsnNoMatchWithBirthDate(
                 "BSN: Failed because date of birth not identical."
             )
-    elif bsn_result_date != date_of_birth:
-        raise BsnNoMatchWithBirthDate(
-            "BSN: Failed because date of birth not identical."
-        )
+    else:
+        # Check by postal_code
+        if len(postal_code) == 4:
+            # Only check for the digits of the postal code when provided.
+            # 0000 - 9999
+            bsn_result_postal_code = bsn_result_postal_code[0:4]
+
+        if bsn_result_postal_code != postal_code:
+            raise BsnNoMatchWithPostalCode(
+                "BSN: Failed because postal code not identical."
+            )
 
     location = bsn_result["Woonplaatsnaam"].Werkelijk
     if not location:
@@ -95,11 +115,12 @@ def validate_bsn_result(bsn_result, date_of_birth):
 
 
 def request_dossiers_from_bsn(
-    bsn: str, date_of_birth: str, surname: str
+    bsn: str, second_hash_element: str, surname: str
 ) -> Tuple[dict, str]:
     # Retrieve the key to decrypt the results from the DB
     # Create hash for dossier
-    initial_hash = bsn + date_of_birth + surname
+    # Second hash element could be date_of_birth if provided or postal_code
+    initial_hash = bsn + second_hash_element + surname
     bsn_external = nacl.hash.blake2b(
         initial_hash.encode(),
         salt=config["DEFAULT"]["DOSSIER_STATIC_SALT"].encode(),
@@ -217,6 +238,8 @@ def decrypt_value(value, key_name="BSN_LOOKUP_KEY"):
 def decrypt_request(data):
     out = {}
     for field in data:
+        if not data.get(field):
+            continue
         out[field] = decrypt_value(data.get(field))
 
     return out

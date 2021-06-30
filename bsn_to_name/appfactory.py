@@ -308,36 +308,42 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
         # using hash from bsn and date_of_birth / postal_code
         # This will allow the user from harrie-3 to view the vaccination history
         # from the person receiving the vaccination
-        try:
-            dossiers, bsn_external = services.request_dossiers_from_bsn(
-                decrypted_data.get("bsn"),
-                decrypted_data.get("date_of_birth")
-                or decrypted_data.get("postal_code"),
-                bsn_result.get("surname"),
-            )
-        # pylint: disable=broad-except
-        except Exception as error:
-            logger.warning("Failed to fetch dossiers %s", error)
-            return (
-                jsonify({"errors": ["Failed to fetch dossiers"]}),
-                HTTPStatus.INTERNAL_SERVER_ERROR,
-            )
+        bsn_external = services.create_bsn_external(
+            decrypted_data.get("bsn"),
+            decrypted_data.get("date_of_birth") or decrypted_data.get("postal_code"),
+            bsn_result.get("surname"),
+        )
 
-        bsn_result["dossiers"] = dossiers
-        if dossiers:
-            for dossier in dossiers:  # pylint: disable=unused-variable
-                logger.info(
-                    "exported dossier: READ identityhash: %s User info: %s",
-                    bsn_external,
-                    request_log,
+        # test if this properly works with ZKVI
+        if (
+            "APP_MODE" not in config["DEFAULT"]
+            or config["DEFAULT"]["APP_MODE"].lower() == "zkvi"
+        ):
+            try:
+                dossiers = services.request_dossiers_from_bsn(bsn_external)
+            # pylint: disable=broad-except
+            except Exception as error:
+                logger.warning("Failed to fetch dossiers %s", error)
+                return (
+                    jsonify({"errors": ["Failed to fetch dossiers"]}),
+                    HTTPStatus.INTERNAL_SERVER_ERROR,
                 )
-                services.create_audit_trail(
-                    "exported dossier",
-                    request_database_trail,
-                    "READ",
-                    True,
-                    bsn_external,
-                )
+
+            bsn_result["dossiers"] = dossiers
+            if dossiers:
+                for dossier in dossiers:  # pylint: disable=unused-variable
+                    logger.info(
+                        "exported dossier: READ identityhash: %s User info: %s",
+                        bsn_external,
+                        request_log,
+                    )
+                    services.create_audit_trail(
+                        "exported dossier",
+                        request_database_trail,
+                        "READ",
+                        True,
+                        bsn_external,
+                    )
 
         # Generate JWT token to access inge-4
         if "ENABLED" in config["JWT"] and config["JWT"]["ENABLED"].lower() == "true":

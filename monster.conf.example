@@ -1,4 +1,5 @@
 [DEFAULT]
+APP_MODE=ZKVI
 # SBVZ/BVBSN communication settings
 # Note: the cert cannot be encrypted since the request library does not understand that.
 SBVZ_CERT = secrets/bsn-server-test-crt.key

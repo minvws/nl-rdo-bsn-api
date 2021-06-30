@@ -114,21 +114,21 @@ def validate_bsn_result(bsn_result, date_of_birth, postal_code):
     }
 
 
-def request_dossiers_from_bsn(
-    bsn: str, second_hash_element: str, surname: str
-) -> Tuple[dict, str]:
+def create_bsn_external(bsn: str, second_hash_element: str, surname: str):
     # Retrieve the key to decrypt the results from the DB
     # Create hash for dossier
     # Second hash element could be date_of_birth if provided or postal_code
     initial_hash = bsn + second_hash_element + surname
-    bsn_external = nacl.hash.blake2b(
+    return nacl.hash.blake2b(
         initial_hash.encode(),
         salt=config["DEFAULT"]["DOSSIER_STATIC_SALT"].encode(),
         encoder=Base64Encoder,
     ).decode()
 
-    out = []
 
+def request_dossiers_from_bsn(bsn_external: str) -> Tuple[dict, str]:
+
+    out = []
     # Connect to database
     with database.connect().cursor() as cursor:
         # fmt: off
@@ -166,7 +166,7 @@ def request_dossiers_from_bsn(
                 }
             )
 
-    return out, bsn_external
+    return out
 
 
 def encrypt_bsn_for_jwt_token(plaintext: str):

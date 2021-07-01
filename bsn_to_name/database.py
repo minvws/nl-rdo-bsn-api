@@ -1,5 +1,10 @@
 import psycopg2
-import redis
+
+# Skip Redis when not enabled
+try:
+    import redis
+except Exception as error:  # pylint: disable=broad-except
+    print("Skipping Redis import")
 from bsn_to_name.config import config
 
 

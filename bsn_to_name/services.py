@@ -258,8 +258,11 @@ def encrypt_request(data, public_key):
         "surname": encrypt_value(data["surname"], public_key),
         "prefixSurname": encrypt_value(data["prefixSurname"], public_key),
         "location": encrypt_value(data["location"], public_key),
-        "dossiers": encrypt_value(json.dumps(data["dossiers"]), public_key),
     }
+    if "dossiers" in data:
+        encrypted_data["dossiers"] = encrypt_value(
+            json.dumps(data["dossiers"]), public_key
+        )
     if "jwt" in data:
         encrypted_data["jwt"] = encrypt_value(data["jwt"], public_key)
 

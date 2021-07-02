@@ -4,8 +4,8 @@ from bsn_to_name.bsn.models import Resultaat
 from bsn_to_name.rvig import rvig
 from bsn_to_name import config
 
-RVIG_PATH = "/gba-v/online/lo3services/adhoc"
-RVIG_URL = f"http://localhost:8001{RVIG_PATH}"
+RVIG_PATH = ""
+RVIG_URL = f"http://localhost:8001/gba-v/online/lo3services/adhoc"
 
 
 def read_file(path: Union[str, Path], encoding: str = "UTF-8") -> str:
@@ -25,6 +25,8 @@ def test_get_pii_happy_flow(requests_mock, current_path, client):
         "GemeenteVanInschrijving": Resultaat(
             Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
         ),
+        "AdelijkeTitel": Resultaat(Afwijkend=None, Opgegeven=None, Werkelijk="PS"),
+        "Geslachtsaanduiding": Resultaat(Afwijkend=None, Opgegeven=None, Werkelijk="V"),
         "Geslachtsnaam": Resultaat(Afwijkend=None, Opgegeven=None, Werkelijk="Goede"),
         "Postcode": Resultaat(Afwijkend=None, Opgegeven=None, Werkelijk="1234AB"),
         "Voornamen": Resultaat(Afwijkend=None, Opgegeven=None, Werkelijk="Naomi"),

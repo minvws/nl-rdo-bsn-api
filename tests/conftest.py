@@ -33,6 +33,56 @@ def fake_sbvz_data():
 
 
 @pytest.fixture
+def fake_rvig_data():
+    # Creates a config that looks like a normal user.
+
+    return {
+        "Voornamen": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Naomi"),
+        "VoorvoegselGeslachtsnaam": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="van het"
+        ),
+        "Geslachtsaanduiding": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="V"),
+        "Geslachtsnaam": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Goede"),
+        "AdelijkeTitel": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="PS"),
+        "Geboortedatum": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="19870401"
+        ),
+        "Postcode": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="1234AB"),
+        "Woonplaatsnaam": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Amsterdam"
+        ),
+        "GemeenteVanInschrijving": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Den Haag"
+        ),
+    }
+
+
+@pytest.fixture
+def fake_rvig_data_no_hon_title():
+    # Creates a config that looks like a normal user.
+
+    return {
+        "Voornamen": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Naomi"),
+        "VoorvoegselGeslachtsnaam": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="van het"
+        ),
+        "Geslachtsaanduiding": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="V"),
+        "Geslachtsnaam": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Goede"),
+        "AdelijkeTitel": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk=""),
+        "Geboortedatum": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="19870401"
+        ),
+        "Postcode": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="1234AB"),
+        "Woonplaatsnaam": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Amsterdam"
+        ),
+        "GemeenteVanInschrijving": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Den Haag"
+        ),
+    }
+
+
+@pytest.fixture
 def current_path():
     yield TESTS_DIR
 

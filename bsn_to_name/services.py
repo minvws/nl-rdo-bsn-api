@@ -24,6 +24,8 @@ FAKE_RESULT = {
     "surname": "Achternaam",
     "prefixSurname": "Tussenvoegsel",
     "location": "TestLocatie",
+    "gender": "V",
+    "honorary_title": "PS",
 }
 
 
@@ -108,12 +110,20 @@ def validate_bsn_result(bsn_result, date_of_birth, postal_code):
     if not location:
         location = bsn_result["GemeenteVanInschrijving"].Werkelijk
 
-    return {
+    out_data = {
         "firstNames": bsn_result["Voornamen"].Werkelijk,
         "surname": bsn_result["Geslachtsnaam"].Werkelijk,
         "prefixSurname": bsn_result["VoorvoegselGeslachtsnaam"].Werkelijk,
         "location": location,
     }
+
+    if "Geslachtsaanduiding" in bsn_result:
+        out_data["gender"] = bsn_result["Geslachtsaanduiding"].Werkelijk
+
+    if "AdelijkeTitel" in bsn_result:
+        out_data["honorary_title"] = bsn_result["AdelijkeTitel"].Werkelijk
+
+    return out_data
 
 
 def create_bsn_external(bsn: str, second_hash_element: str, surname: str):
@@ -261,6 +271,12 @@ def encrypt_request(data, public_key):
         "prefixSurname": encrypt_value(data["prefixSurname"], public_key),
         "location": encrypt_value(data["location"], public_key),
     }
+    if "honorary_title" in data:
+        encrypted_data["honorary_title"] = encrypt_value(
+            data["honorary_title"], public_key
+        )
+    if "gender" in data:
+        encrypted_data["gender"] = encrypt_value(data["gender"], public_key)
     if "dossiers" in data:
         encrypted_data["dossiers"] = encrypt_value(
             json.dumps(data["dossiers"]), public_key

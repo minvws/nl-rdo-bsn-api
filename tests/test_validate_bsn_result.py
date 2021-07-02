@@ -3,6 +3,36 @@ import pytest
 from bsn_to_name import config, exceptions, services
 
 
+def test_validate_bsn_result_rvig(caplog, fake_rvig_data):
+
+    # Should return valid results
+    result = services.validate_bsn_result(fake_rvig_data, "1987-04-01", None)
+    assert result == {
+        "firstNames": "Naomi",
+        "surname": "Goede",
+        "prefixSurname": "van het",
+        "location": "Amsterdam",
+        "gender": "V",
+        "honorary_title": "PS",
+    }
+
+
+def test_validate_bsn_result_rvig_no_hon_title(caplog, fake_rvig_data_no_hon_title):
+
+    # Should return valid results
+    result = services.validate_bsn_result(
+        fake_rvig_data_no_hon_title, "1987-04-01", None
+    )
+    assert result == {
+        "firstNames": "Naomi",
+        "surname": "Goede",
+        "prefixSurname": "van het",
+        "location": "Amsterdam",
+        "gender": "V",
+        "honorary_title": "",
+    }
+
+
 def test_validate_bsn_result(caplog, fake_sbvz_data):
     config.config["DEFAULT"]["ALLOW_YEAR_FORMAT"] = "False"
 

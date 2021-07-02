@@ -78,7 +78,7 @@ def get_pii_from_rvig(bsn: str):
         raise Exception("Failed to create RVIG client")
 
     zoekvraag = factory.Vraag(
-        parameters=[{"item": [{"zoekwaarde": bsn, "rubrieknummer": 359570}]}],
+        parameters=[{"item": [{"zoekwaarde": bsn, "rubrieknummer": 10120}]}],
         masker=[
             {
                 "item": [
@@ -96,6 +96,10 @@ def get_pii_from_rvig(bsn: str):
                     11160,
                     # 09.10 Gemeente van inschrijving
                     10910,
+                    # Adelijke titel
+                    10220,
+                    # Geslachtsaanduiding
+                    10410,
                 ]
             }
         ],
@@ -112,6 +116,8 @@ def _unpack_rvig_result(result):
     geboortedatum = ""
     postcode = ""
     woonplaatsnaam = ""
+    adel_titel = ""
+    geslachtsaanduiding = ""
     gemeentevaninschrijving = ""
     infix = ""
     for persoonslijst in result.vraagReturn.persoonslijsten.item:
@@ -150,13 +156,27 @@ def _unpack_rvig_result(result):
                             element.waarde or gemeentevaninschrijving
                         )
 
+                    # 04.10 Geslachtsaanduiding
+                    if element.nummer == 410:
+                        geslachtsaanduiding = element.waarde or geslachtsaanduiding
+
+                    # 02.20 Adelijke titel
+                    if element.nummer == 220:
+                        adel_titel = element.waarde or adel_titel
+
     return {
         "Voornamen": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk=voornamen),
         "VoorvoegselGeslachtsnaam": Resultaat(
             Opgegeven=None, Afwijkend=None, Werkelijk=infix
         ),
+        "Geslachtsaanduiding": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=geslachtsaanduiding
+        ),
         "Geslachtsnaam": Resultaat(
             Opgegeven=None, Afwijkend=None, Werkelijk=geslachtsnaam
+        ),
+        "AdelijkeTitel": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=adel_titel
         ),
         "Geboortedatum": Resultaat(
             Opgegeven=None, Afwijkend=None, Werkelijk=geboortedatum

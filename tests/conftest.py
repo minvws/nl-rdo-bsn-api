@@ -10,8 +10,6 @@ from testcontainers.redis import RedisContainer
 
 @pytest.fixture
 def fake_sbvz_data():
-    # Creates a config that looks like a normal user.
-
     return {
         "Geboortedatum": Resultaat(
             Afwijkend=None, Opgegeven=None, Werkelijk="19700102"
@@ -34,10 +32,12 @@ def fake_sbvz_data():
 
 @pytest.fixture
 def fake_rvig_data():
-    # Creates a config that looks like a normal user.
-
     return {
+        # Categorie 01    Persoon
         "Voornamen": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Naomi"),
+        "AanduidingNaamgebruik": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="E"
+        ),
         "VoorvoegselGeslachtsnaam": Resultaat(
             Opgegeven=None, Afwijkend=None, Werkelijk="van het"
         ),
@@ -47,37 +47,41 @@ def fake_rvig_data():
         "Geboortedatum": Resultaat(
             Opgegeven=None, Afwijkend=None, Werkelijk="19870401"
         ),
-        "Postcode": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="1234AB"),
-        "Woonplaatsnaam": Resultaat(
-            Opgegeven=None, Afwijkend=None, Werkelijk="Amsterdam"
+        # Categorie 05    Huwelijk/geregistreerd partnerschap
+        "GeslachtsnaamPartner": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Peters"
         ),
-        "GemeenteVanInschrijving": Resultaat(
-            Opgegeven=None, Afwijkend=None, Werkelijk="Den Haag"
+        "VoorvoegselGeslachtsnaamPartner": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="van"
         ),
-    }
-
-
-@pytest.fixture
-def fake_rvig_data_no_hon_title():
-    # Creates a config that looks like a normal user.
-
-    return {
-        "Voornamen": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Naomi"),
-        "VoorvoegselGeslachtsnaam": Resultaat(
-            Opgegeven=None, Afwijkend=None, Werkelijk="van het"
+        # Categorie 08    Verblijfplaats
+        "Straatnaam": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Banenenweg"),
+        "Huisnummer": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="66"),
+        "Huisletter": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="A"),
+        "Huisnummertoevoeging": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="B"
         ),
-        "Geslachtsaanduiding": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="V"),
-        "Geslachtsnaam": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Goede"),
-        "AdelijkeTitel": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk=""),
-        "Geboortedatum": Resultaat(
-            Opgegeven=None, Afwijkend=None, Werkelijk="19870401"
+        "AanduidingBijHuisnummer": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Eerste verdieping"
         ),
         "Postcode": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="1234AB"),
         "Woonplaatsnaam": Resultaat(
             Opgegeven=None, Afwijkend=None, Werkelijk="Amsterdam"
         ),
-        "GemeenteVanInschrijving": Resultaat(
-            Opgegeven=None, Afwijkend=None, Werkelijk="Den Haag"
+        "Locatiebeschrijving": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Middelste gebouw"
+        ),
+        "LandAdresBuitenland": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Duitsland"
+        ),
+        "Regel1AdresBuitenland": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Pariser Platz"
+        ),
+        "Regel2AdresBuitenland": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="10117 Berlin"
+        ),
+        "Regel3AdresBuitenland": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Platz"
         ),
     }
 

@@ -14,22 +14,21 @@ def test_validate_bsn_result_rvig(caplog, fake_rvig_data):
         "location": "Amsterdam",
         "gender": "V",
         "honorary_title": "PS",
-    }
-
-
-def test_validate_bsn_result_rvig_no_hon_title(caplog, fake_rvig_data_no_hon_title):
-
-    # Should return valid results
-    result = services.validate_bsn_result(
-        fake_rvig_data_no_hon_title, "1987-04-01", None
-    )
-    assert result == {
-        "firstNames": "Naomi",
-        "surname": "Goede",
-        "prefixSurname": "van het",
-        "location": "Amsterdam",
-        "gender": "V",
-        "honorary_title": "",
+        "postal_code": "1234AB",
+        "infix_partner": "van",
+        "designation_name": "E",
+        "surname_partner": "Peters",
+        "street_name": "Banenenweg",
+        "house_number": "66",
+        "house_letter": "A",
+        "house_number_additional": "B",
+        "info_house_number": "Eerste verdieping",
+        "location_information": "Middelste gebouw",
+        "country_address_foreign": "Duitsland",
+        "first_row_foreign_address": "Pariser Platz",
+        "second_row_foreign_address": "10117 Berlin",
+        "third_row_foreign_address": "Platz",
+        "date_of_birth": "19870401",
     }
 
 
@@ -44,6 +43,8 @@ def test_validate_bsn_result(caplog, fake_sbvz_data):
         "surname": "Test-surname",
         "prefixSurname": "Test-prefix-surname",
         "location": "Den Haag",
+        "date_of_birth": "19700102",
+        "postal_code": "1234AB",
     }
 
 
@@ -55,6 +56,8 @@ def test_validate_bsn_result_postal_code_full(caplog, fake_sbvz_data):
         "surname": "Test-surname",
         "prefixSurname": "Test-prefix-surname",
         "location": "Den Haag",
+        "date_of_birth": "19700102",
+        "postal_code": "1234AB",
     }
 
 
@@ -76,6 +79,8 @@ def test_validate_bsn_result_postal_code_only_digits(caplog, fake_sbvz_data):
         "surname": "Test-surname",
         "prefixSurname": "Test-prefix-surname",
         "location": "Den Haag",
+        "date_of_birth": "19700102",
+        "postal_code": "1234AB",
     }
 
 
@@ -90,6 +95,8 @@ def test_validate_bsn_result_with_year_enabled(caplog, fake_sbvz_data):
         "surname": "Test-surname",
         "prefixSurname": "Test-prefix-surname",
         "location": "Den Haag",
+        "date_of_birth": "19700102",
+        "postal_code": "1234AB",
     }
 
 
@@ -104,6 +111,8 @@ def test_validate_bsn_result_with_year(caplog, fake_sbvz_data):
         "surname": "Test-surname",
         "prefixSurname": "Test-prefix-surname",
         "location": "Den Haag",
+        "date_of_birth": "19700102",
+        "postal_code": "1234AB",
     }
 
 

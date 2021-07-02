@@ -26,6 +26,21 @@ FAKE_RESULT = {
     "location": "TestLocatie",
     "gender": "V",
     "honorary_title": "PS",
+    "postal_code": "1234AB",
+    "infix_partner": "van",
+    "designation_name": "E",
+    "surname_partner": "Peters",
+    "street_name": "Banenenweg",
+    "house_number": "66",
+    "house_letter": "A",
+    "house_number_additional": "B",
+    "info_house_number": "Eerste verdieping",
+    "location_information": "Middelste gebouw",
+    "country_address_foreign": "Duitsland",
+    "first_row_foreign_address": "Pariser Platz",
+    "second_row_foreign_address": "10117 Berlin",
+    "third_row_foreign_address": "Platz",
+    "date_of_birth": "19870401",
 }
 
 
@@ -122,6 +137,68 @@ def validate_bsn_result(bsn_result, date_of_birth, postal_code):
 
     if "AdelijkeTitel" in bsn_result:
         out_data["honorary_title"] = bsn_result["AdelijkeTitel"].Werkelijk
+
+    if "Postcode" in bsn_result:
+        out_data["postal_code"] = bsn_result["Postcode"].Werkelijk
+
+    if "VoorvoegselGeslachtsnaamPartner" in bsn_result:
+        out_data["infix_partner"] = bsn_result[
+            "VoorvoegselGeslachtsnaamPartner"
+        ].Werkelijk
+
+    if "VoorvoegselGeslachtsnaamPartner" in bsn_result:
+        out_data["infix_partner"] = bsn_result[
+            "VoorvoegselGeslachtsnaamPartner"
+        ].Werkelijk
+
+    if "AanduidingNaamgebruik" in bsn_result:
+        out_data["designation_name"] = bsn_result["AanduidingNaamgebruik"].Werkelijk
+
+    if "GeslachtsnaamPartner" in bsn_result:
+        out_data["surname_partner"] = bsn_result["GeslachtsnaamPartner"].Werkelijk
+
+    if "Straatnaam" in bsn_result:
+        out_data["street_name"] = bsn_result["Straatnaam"].Werkelijk
+
+    if "Huisnummer" in bsn_result:
+        out_data["house_number"] = bsn_result["Huisnummer"].Werkelijk
+
+    if "Huisletter" in bsn_result:
+        out_data["house_letter"] = bsn_result["Huisletter"].Werkelijk
+
+    if "Huisnummertoevoeging" in bsn_result:
+        out_data["house_number_additional"] = bsn_result[
+            "Huisnummertoevoeging"
+        ].Werkelijk
+
+    if "AanduidingBijHuisnummer" in bsn_result:
+        out_data["info_house_number"] = bsn_result["AanduidingBijHuisnummer"].Werkelijk
+
+    if "Locatiebeschrijving" in bsn_result:
+        out_data["location_information"] = bsn_result["Locatiebeschrijving"].Werkelijk
+
+    if "LandAdresBuitenland" in bsn_result:
+        out_data["country_address_foreign"] = bsn_result[
+            "LandAdresBuitenland"
+        ].Werkelijk
+
+    if "Regel1AdresBuitenland" in bsn_result:
+        out_data["first_row_foreign_address"] = bsn_result[
+            "Regel1AdresBuitenland"
+        ].Werkelijk
+
+    if "Regel2AdresBuitenland" in bsn_result:
+        out_data["second_row_foreign_address"] = bsn_result[
+            "Regel2AdresBuitenland"
+        ].Werkelijk
+
+    if "Regel3AdresBuitenland" in bsn_result:
+        out_data["third_row_foreign_address"] = bsn_result[
+            "Regel3AdresBuitenland"
+        ].Werkelijk
+
+    if "Geboortedatum" in bsn_result:
+        out_data["date_of_birth"] = bsn_result["Geboortedatum"].Werkelijk
 
     return out_data
 
@@ -271,18 +348,35 @@ def encrypt_request(data, public_key):
         "prefixSurname": encrypt_value(data["prefixSurname"], public_key),
         "location": encrypt_value(data["location"], public_key),
     }
-    if "honorary_title" in data:
-        encrypted_data["honorary_title"] = encrypt_value(
-            data["honorary_title"], public_key
-        )
-    if "gender" in data:
-        encrypted_data["gender"] = encrypt_value(data["gender"], public_key)
+
     if "dossiers" in data:
         encrypted_data["dossiers"] = encrypt_value(
             json.dumps(data["dossiers"]), public_key
         )
-    if "jwt" in data:
-        encrypted_data["jwt"] = encrypt_value(data["jwt"], public_key)
+
+    for field in [
+        "jwt",
+        "gender",
+        "honorary_title",
+        "postal_code",
+        "infix_partner",
+        "designation_name",
+        "surname_partner",
+        "street_name",
+        "house_number",
+        "house_letter",
+        "house_number_additional",
+        "info_house_number",
+        "location_information",
+        "country_address_foreign",
+        "first_row_foreign_address",
+        "second_row_foreign_address",
+        "second_row_foreign_address",
+        "third_row_foreign_address",
+        "date_of_birth",
+    ]:
+        if field in data:
+            encrypted_data[field] = encrypt_value(data[field], public_key)
 
     return encrypted_data
 

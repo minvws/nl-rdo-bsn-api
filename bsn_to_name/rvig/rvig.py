@@ -82,24 +82,53 @@ def get_pii_from_rvig(bsn: str):
         masker=[
             {
                 "item": [
-                    # 02.10 Voornamen
+                    # Categorie 01    Persoon
+                    # 10210          Voornamen
                     10210,
-                    # 02.30 Voorvoegsel geslachtsnaam
+                    # 10230          Voorvoegsel geslachtsnaam
                     10230,
-                    # 02.40 Geslachtsnaam
+                    # 10240          Geslachtsnaam
                     10240,
-                    # 03.10 Geboortedatum
+                    # 10310          Geboortedatum
                     10310,
-                    # 11.70 Woonplaatsnaam
-                    11170,
-                    # 11.60 Postcode
-                    11160,
-                    # 09.10 Gemeente van inschrijving
-                    10910,
-                    # Adelijke titel
-                    10220,
-                    # Geslachtsaanduiding
+                    # 10410          Geslachtsaanduiding
                     10410,
+                    # 16110          Aanduiding naamgebruik
+                    16110,
+                    # Categorie 05    Huwelijk/geregistreerd partnerschap
+                    # 50230          voorvoegsel geslachtsnaam partner
+                    50230,
+                    # 50240          geslachtsnaam partner
+                    50240,
+                    # 50610          datum huwelijkssluiting
+                    50610,
+                    # 50710          datum huwelijksontbinding
+                    50710,
+                    # Categorie 08    Verblijfplaats
+                    # 81110          Straatnaam
+                    81110,
+                    # 81120          Huisnummer
+                    81120,
+                    # 81130          Huisletter
+                    81130,
+                    # 81140          Huisnummertoevoeging
+                    81140,
+                    # 81150          Aanduiding bij huisnummer
+                    81150,
+                    # 81160          Postcode
+                    81160,
+                    # 81170          Woonplaatsnaam
+                    81170,
+                    # 81210          Locatiebeschrijving
+                    81210,
+                    # 81310          Land adres buitenland
+                    81310,
+                    # 81330          Regel 1 adres buitenland
+                    81330,
+                    # 81340          Regel 2 adres buitenland
+                    81350,
+                    # 102.20 Adelijke titel
+                    10220,
                 ]
             }
         ],
@@ -118,54 +147,144 @@ def _unpack_rvig_result(result):
     woonplaatsnaam = ""
     adel_titel = ""
     geslachtsaanduiding = ""
-    gemeentevaninschrijving = ""
     infix = ""
+    infix_partner = ""
+    designation_name = ""
+    surname_partner = ""
+    street_name = ""
+    house_number = ""
+    house_letter = ""
+    house_number_additional = ""
+    info_house_number = ""
+    location_information = ""
+    country_address_foreign = ""
+    first_row_foreign_address = ""
+    second_row_foreign_address = ""
+    third_row_foreign_address = ""
     for persoonslijst in result.vraagReturn.persoonslijsten.item:
         for categoriestapel in persoonslijst.categoriestapels.item:
             for categorievoorkomen in categoriestapel.categorievoorkomens.item:
-                if categorievoorkomen.categorienummer != 1:
-                    continue
-                for element in categorievoorkomen.elementen.item:
-                    # 02.10 Voornamen
-                    if element.nummer == 210:
-                        voornamen = element.waarde or voornamen
+                # Categorie 01    Persoon
+                if categorievoorkomen.categorienummer == 1:
+                    for element in categorievoorkomen.elementen.item:
+                        # 02.10 Voornamen
+                        if element.nummer == 210:
+                            voornamen = element.waarde or voornamen
 
-                    # 02.30 Voorvoegsel geslachtsnaam
-                    if element.nummer == 230:
-                        infix = element.waarde or infix
+                        # 02.30 Voorvoegsel geslachtsnaam
+                        if element.nummer == 230:
+                            infix = element.waarde or infix
 
-                    # 02.40 Geslachtsnaam
-                    if element.nummer == 240:
-                        geslachtsnaam = element.waarde or geslachtsnaam
+                        # 02.40 Geslachtsnaam
+                        if element.nummer == 240:
+                            geslachtsnaam = element.waarde or geslachtsnaam
 
-                    # 03.10 Geboortedatum
-                    if element.nummer == 310:
-                        geboortedatum = element.waarde or geboortedatum
+                        # 03.10 Geboortedatum
+                        if element.nummer == 310:
+                            geboortedatum = element.waarde or geboortedatum
 
-                    # 11.60 Postcode
-                    if element.nummer == 1160:
-                        postcode = element.waarde or postcode
+                        # 04.10 Geslachtsaanduiding
+                        if element.nummer == 410:
+                            geslachtsaanduiding = element.waarde or geslachtsaanduiding
 
-                    # 11.70 Woonplaatsnaam
-                    if element.nummer == 1170:
-                        woonplaatsnaam = element.waarde or woonplaatsnaam
+                        # 02.20 Adelijke titel
+                        if element.nummer == 220:
+                            adel_titel = element.waarde or adel_titel
 
-                    # 09.10 Gemeente van inschrijving
-                    if element.nummer == 910:
-                        gemeentevaninschrijving = (
-                            element.waarde or gemeentevaninschrijving
-                        )
+                        # 6110 Aanduiding naamgebruik
+                        if element.nummer == 6110:
+                            designation_name = element.waarde or designation_name
 
-                    # 04.10 Geslachtsaanduiding
-                    if element.nummer == 410:
-                        geslachtsaanduiding = element.waarde or geslachtsaanduiding
+                # Categorie 05    Huwelijk/geregistreerd partnerschap
+                if categorievoorkomen.categorienummer == 5:
+                    for element in categorievoorkomen.elementen.item:
 
-                    # 02.20 Adelijke titel
-                    if element.nummer == 220:
-                        adel_titel = element.waarde or adel_titel
+                        # 50230          voorvoegsel geslachtsnaam partner
+                        if element.nummer == 230:
+                            infix_partner = element.waarde or infix_partner
+
+                        # 05.02.40          geslachtsnaam partner
+                        if element.nummer == 240:
+                            surname_partner = element.waarde or surname_partner
+
+                # Categorie 08    Verblijfplaats
+                if categorievoorkomen.categorienummer == 8:
+                    for element in categorievoorkomen.elementen.item:
+
+                        # 1110          Straatnaam
+                        if element.nummer == 1110:
+                            street_name = element.waarde or street_name
+
+                        # 1120          Huisnummer
+                        if element.nummer == 1120:
+                            house_number = element.waarde or house_number
+
+                        # 1130          Huisletter
+                        if element.nummer == 1130:
+                            house_letter = element.waarde or house_letter
+
+                        # 1140          Huisnummertoevoeging
+                        if element.nummer == 1140:
+                            house_number_additional = (
+                                element.waarde or house_number_additional
+                            )
+
+                        # 1150          Aanduiding bij huisnummer
+                        if element.nummer == 1150:
+                            info_house_number = element.waarde or info_house_number
+
+                        # 1160          Postcode
+                        if element.nummer == 1160:
+                            postcode = element.waarde or postcode
+
+                        # 1170          Woonplaatsnaam
+                        if element.nummer == 1170:
+                            woonplaatsnaam = element.waarde or woonplaatsnaam
+
+                        # 1210          Locatiebeschrijving
+                        if element.nummer == 1210:
+                            location_information = (
+                                element.waarde or location_information
+                            )
+
+                        # 1310          Land adres buitenland
+                        if element.nummer == 1310:
+                            country_address_foreign = (
+                                element.waarde or country_address_foreign
+                            )
+
+                        # 1330          Regel 1 adres buitenland
+                        if element.nummer == 1330:
+                            first_row_foreign_address = (
+                                element.waarde or first_row_foreign_address
+                            )
+
+                        # 1340          Regel 2 adres buitenland
+                        if element.nummer == 1340:
+                            second_row_foreign_address = (
+                                element.waarde or second_row_foreign_address
+                            )
+
+                        # 1350          Regel 3 adres buitenland
+                        if element.nummer == 1350:
+                            third_row_foreign_address = (
+                                element.waarde or third_row_foreign_address
+                            )
+
+                        # 11.60 Postcode
+                        if element.nummer == 1160:
+                            postcode = element.waarde or postcode
+
+                        # 11.70 Woonplaatsnaam
+                        if element.nummer == 1170:
+                            woonplaatsnaam = element.waarde or woonplaatsnaam
 
     return {
+        # Categorie 01    Persoon
         "Voornamen": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk=voornamen),
+        "AanduidingNaamgebruik": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=designation_name
+        ),
         "VoorvoegselGeslachtsnaam": Resultaat(
             Opgegeven=None, Afwijkend=None, Werkelijk=infix
         ),
@@ -181,11 +300,40 @@ def _unpack_rvig_result(result):
         "Geboortedatum": Resultaat(
             Opgegeven=None, Afwijkend=None, Werkelijk=geboortedatum
         ),
+        # Categorie 05    Huwelijk/geregistreerd partnerschap
+        "GeslachtsnaamPartner": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=surname_partner
+        ),
+        "VoorvoegselGeslachtsnaamPartner": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=infix_partner
+        ),
+        # Categorie 08    Verblijfplaats
+        "Straatnaam": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk=street_name),
+        "Huisnummer": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk=house_number),
+        "Huisletter": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk=house_letter),
+        "Huisnummertoevoeging": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=house_number_additional
+        ),
+        "AanduidingBijHuisnummer": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=info_house_number
+        ),
         "Postcode": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk=postcode),
         "Woonplaatsnaam": Resultaat(
             Opgegeven=None, Afwijkend=None, Werkelijk=woonplaatsnaam
         ),
-        "GemeenteVanInschrijving": Resultaat(
-            Opgegeven=None, Afwijkend=None, Werkelijk=gemeentevaninschrijving
+        "Locatiebeschrijving": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=location_information
+        ),
+        "LandAdresBuitenland": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=country_address_foreign
+        ),
+        "Regel1AdresBuitenland": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=first_row_foreign_address
+        ),
+        "Regel2AdresBuitenland": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=second_row_foreign_address
+        ),
+        "Regel3AdresBuitenland": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=third_row_foreign_address
         ),
     }

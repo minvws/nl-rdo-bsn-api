@@ -19,21 +19,54 @@ def test_get_pii_happy_flow(requests_mock, current_path, client):
         url=RVIG_URL, text=read_file(f"{current_path}/rvig/999995571.xml")
     )
     assert rvig.get_pii_from_rvig("999995571") == {
-        "Geboortedatum": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="19870401"
-        ),
-        "GemeenteVanInschrijving": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Den Haag"
-        ),
-        "AdelijkeTitel": Resultaat(Afwijkend=None, Opgegeven=None, Werkelijk="PS"),
-        "Geslachtsaanduiding": Resultaat(Afwijkend=None, Opgegeven=None, Werkelijk="V"),
-        "Geslachtsnaam": Resultaat(Afwijkend=None, Opgegeven=None, Werkelijk="Goede"),
-        "Postcode": Resultaat(Afwijkend=None, Opgegeven=None, Werkelijk="1234AB"),
-        "Voornamen": Resultaat(Afwijkend=None, Opgegeven=None, Werkelijk="Naomi"),
+        # Categorie 01    Persoon
+        "Voornamen": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Naomi"),
         "VoorvoegselGeslachtsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="van het"
+            Opgegeven=None, Afwijkend=None, Werkelijk="van het"
         ),
+        "AanduidingNaamgebruik": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="E"
+        ),
+        "Geslachtsaanduiding": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="V"),
+        "Geslachtsnaam": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Goede"),
+        "AdelijkeTitel": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="PS"),
+        "Geboortedatum": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="19870401"
+        ),
+        # Categorie 05    Huwelijk/geregistreerd partnerschap
+        "GeslachtsnaamPartner": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Peters"
+        ),
+        "VoorvoegselGeslachtsnaamPartner": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="van"
+        ),
+        # Categorie 08    Verblijfplaats
+        "Straatnaam": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Bananenweg"),
+        "Huisnummer": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="66"),
+        "Huisletter": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="A"),
+        "Huisnummertoevoeging": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Eerste verdieping"
+        ),
+        "AanduidingBijHuisnummer": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="B"
+        ),
+        "Postcode": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="1234AB"),
         "Woonplaatsnaam": Resultaat(
-            Afwijkend=None, Opgegeven=None, Werkelijk="Amsterdam"
+            Opgegeven=None, Afwijkend=None, Werkelijk="Den Haag"
+        ),
+        "Locatiebeschrijving": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Middelste gebouw"
+        ),
+        "LandAdresBuitenland": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Duitsland"
+        ),
+        "Regel1AdresBuitenland": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Pariser Platz"
+        ),
+        "Regel2AdresBuitenland": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="10117 Berlin"
+        ),
+        "Regel3AdresBuitenland": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk="Platz"
         ),
     }

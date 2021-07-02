@@ -13,15 +13,11 @@ from nacl.encoding import HexEncoder
 from jwkest.jwk import RSAKey, rsa_load
 from jwkest import jws
 from jwkest.jws import JWS
-
-from bsn_to_name import database
-from bsn_to_name.bsn import (
-    BSNOpvragenService,
-    ConnectionErrorException,
-    ErrorMessageException,
-)
-
 from bsn_to_name.config import config
+from bsn_to_name.rvig import rvig
+from bsn_to_name import database
+from bsn_to_name.bsn import BSNOpvragenService
+from bsn_to_name import exceptions
 
 FAKE_RESULT = {
     "firstNames": "Voornaam",
@@ -31,39 +27,45 @@ FAKE_RESULT = {
 }
 
 
-class BsnNotFoundException(Exception):
-    pass
-
-
-class BsnNoMatchWithBirthDate(Exception):
-    pass
-
-
-class BsnNoMatchWithPostalCode(Exception):
-    pass
-
-
 def request_name_from_bsn(
     bsn: str, date_of_birth: str, postal_code: str, use_fake_data: bool
 ) -> dict:
     if use_fake_data:
         return FAKE_RESULT
 
-    try:
-        bsn_service = BSNOpvragenService()
-        bsn_result = bsn_service.request(bsn)
-    except ErrorMessageException as error:
-        # The BSN api returned error messages
-        raise BsnNotFoundException(
-            "BSN: Person not found or received other error messages"
-        ) from error
-    except ConnectionErrorException as error:
-        # Unable to communicate with the BSN api
-        raise Exception("BSN: Failed to retrieve persoon data from BSN.") from error
+    bsn_result = None
+    if config["DEFAULT"]["APP_MODE"].lower() == "zkvi":
+        # For ZKVI use SBVZ
+        try:
+            bsn_service = BSNOpvragenService()
+            bsn_result = bsn_service.request(bsn)
+        except exceptions.ConnectionErrorException as error:
+            # Unable to communicate with the BSN api
+            raise Exception("BSN: Failed to retrieve persoon data from BSN.") from error
+        except Exception as error:
+            raise exceptions.BsnNotFoundException(
+                "BSN: Person not found or received other error messages"
+            ) from error
+
+    else:
+        # For everything else: use RVIG
+        try:
+            bsn_result = rvig.get_pii_from_rvig(bsn)
+        except exceptions.ConnectionErrorException as error:
+            # Unable to communicate with the BSN api
+            raise Exception("BSN: Failed to retrieve persoon data from BSN.") from error
+        except Exception as error:
+            raise exceptions.BsnNotFoundException(
+                "BSN: Person not found or received other error messages"
+            ) from error
 
     # Double check for not found exception
-    if not bsn_result["Voornamen"] or not bsn_result["Voornamen"].Werkelijk:
-        raise BsnNotFoundException(
+    if (
+        not bsn_result
+        or not bsn_result["Voornamen"]
+        or not bsn_result["Voornamen"].Werkelijk
+    ):
+        raise exceptions.BsnNotFoundException(
             "BSN: Person not found or received other error messages"
         )
 
@@ -83,11 +85,11 @@ def validate_bsn_result(bsn_result, date_of_birth, postal_code):
         )
         if allow_year_format and len(date_of_birth) == 4:
             if bsn_result_date[0:4] != date_of_birth:
-                raise BsnNoMatchWithBirthDate(
+                raise exceptions.BsnNoMatchWithBirthDate(
                     "BSN: Failed because date of birth not identical."
                 )
         elif bsn_result_date != date_of_birth:
-            raise BsnNoMatchWithBirthDate(
+            raise exceptions.BsnNoMatchWithBirthDate(
                 "BSN: Failed because date of birth not identical."
             )
     else:
@@ -98,7 +100,7 @@ def validate_bsn_result(bsn_result, date_of_birth, postal_code):
             bsn_result_postal_code = bsn_result_postal_code[0:4]
 
         if bsn_result_postal_code != postal_code:
-            raise BsnNoMatchWithPostalCode(
+            raise exceptions.BsnNoMatchWithPostalCode(
                 "BSN: Failed because postal code not identical."
             )
 

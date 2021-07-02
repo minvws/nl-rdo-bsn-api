@@ -1,6 +1,6 @@
 import pytest
 
-from bsn_to_name import config, services
+from bsn_to_name import config, exceptions, services
 
 
 def test_validate_bsn_result(caplog, fake_sbvz_data):
@@ -29,12 +29,12 @@ def test_validate_bsn_result_postal_code_full(caplog, fake_sbvz_data):
 
 
 def test_validate_bsn_result_postal_code_full_incorrect(caplog, fake_sbvz_data):
-    with pytest.raises(services.BsnNoMatchWithPostalCode):
+    with pytest.raises(exceptions.BsnNoMatchWithPostalCode):
         services.validate_bsn_result(fake_sbvz_data, None, "9999AB")
 
 
 def test_validate_bsn_result_postal_code_incorrect(caplog, fake_sbvz_data):
-    with pytest.raises(services.BsnNoMatchWithPostalCode):
+    with pytest.raises(exceptions.BsnNoMatchWithPostalCode):
         services.validate_bsn_result(fake_sbvz_data, None, "9999")
 
 
@@ -82,7 +82,7 @@ def test_validate_bsn_result_with_year_no_config_enabled(caplog, fake_sbvz_data)
 
     # Entering only the year and comparing with result
     # Should raise exception (ALLOW_YEAR_FORMAT disabled)
-    with pytest.raises(services.BsnNoMatchWithBirthDate):
+    with pytest.raises(exceptions.BsnNoMatchWithBirthDate):
         services.validate_bsn_result(fake_sbvz_data, "1970", None)
 
 
@@ -91,5 +91,5 @@ def test_validate_bsn_result_with_missing_year_config(caplog, fake_sbvz_data):
 
     # Entering only the year and comparing with result
     # Should raise exception (ALLOW_YEAR_FORMAT removed from config)
-    with pytest.raises(services.BsnNoMatchWithBirthDate):
+    with pytest.raises(exceptions.BsnNoMatchWithBirthDate):
         services.validate_bsn_result(fake_sbvz_data, "1970", None)

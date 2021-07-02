@@ -1,3 +1,4 @@
+from bsn_to_name.constants import TESTS_DIR
 from pathlib import Path
 from bsn_to_name.bsn.models import Resultaat
 import pytest
@@ -29,6 +30,11 @@ def fake_sbvz_data():
         ),
         "Postcode": Resultaat(Afwijkend=None, Opgegeven=None, Werkelijk="1234AB"),
     }
+
+
+@pytest.fixture
+def current_path():
+    yield TESTS_DIR
 
 
 @pytest.fixture

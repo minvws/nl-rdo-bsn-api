@@ -1,4 +1,5 @@
 import copy
+import logging
 import os
 from time import sleep
 from http import HTTPStatus
@@ -6,7 +7,7 @@ from typing import Any, Optional, Tuple
 from flask import Flask, jsonify, request
 from flask.logging import create_logger
 from bsn_to_name.config import config
-from bsn_to_name import database
+from bsn_to_name import database, exceptions
 from bsn_to_name import services
 
 
@@ -30,6 +31,8 @@ def _read_config(config_file):
 
 def configure(test_config) -> None:
     """Configures the application and reads the config file, runs at startup"""
+
+    logger = logging.getLogger(__name__)
 
     # from bsn_to_name.config import config
     config_file = "/etc/monster.conf"
@@ -63,6 +66,22 @@ def configure(test_config) -> None:
     # Check if dossier static salt is configured correctly
     if len(config["DEFAULT"]["dossier_static_salt"]) > 16:
         raise SystemError("dossier_static_salt must be no longer than 16 bytes!")
+
+    if not config["DEFAULT"].get("APP_MODE"):
+        # App mode not defined, defaulting to ZKVI
+        config["DEFAULT"]["APP_MODE"] = "ZKVI"
+        logger.warning("[DEFAULT][APP_MODE] not defined, defaulting to ZKVI")
+        logger.warning("Monster will use SBVZ and attempt to look for dossiers")
+
+    if config["DEFAULT"]["APP_MODE"].lower() == "zkvi":
+        logger.warning("ZKVI mode")
+        logger.warning("Monster will use SBVZ and attempt to look for dossiers")
+    else:
+        logger.warning("Other APP_MODE has been enabled")
+        logger.warning("Monster will use RVIG and will not look for dossiers")
+
+    if "ENABLED" in config["JWT"] and config["JWT"]["ENABLED"].lower() == "true":
+        logger.warning("JWT mode is enabled")
 
 
 def validate_database_connection() -> None:
@@ -285,13 +304,13 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
                 decrypted_data.get("postal_code"),
                 config["DEFAULT"].get("USE_FAKE_SBVZ_DATA", "").lower() == "true",
             )
-        except services.BsnNoMatchWithBirthDate as error:
+        except exceptions.BsnNoMatchWithBirthDate as error:
             logger.warning("Failed to match bsn with birth date %s", error)
             return (
                 jsonify({"errors": ["Failed to match bsn with birth date"]}),
                 HTTPStatus.BAD_REQUEST,
             )
-        except services.BsnNotFoundException as error:
+        except exceptions.BsnNotFoundException as error:
             logger.warning("BSN does not exists %s", error)
             return (
                 jsonify({"errors": ["BSN does not exists"]}),
@@ -314,11 +333,8 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
             bsn_result.get("surname"),
         )
 
-        # test if this properly works with ZKVI
-        if (
-            "APP_MODE" not in config["DEFAULT"]
-            or config["DEFAULT"]["APP_MODE"].lower() == "zkvi"
-        ):
+        # future note: Test if this properly works with ZKVI
+        if config["DEFAULT"]["APP_MODE"].lower() == "zkvi":
             try:
                 dossiers = services.request_dossiers_from_bsn(bsn_external)
             # pylint: disable=broad-except

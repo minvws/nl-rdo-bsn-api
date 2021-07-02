@@ -1,5 +1,7 @@
 [DEFAULT]
 APP_MODE=ZKVI
+
+# Note: SBVZ will be ignored when app_mode is not ZKVI
 # SBVZ/BVBSN communication settings
 # Note: the cert cannot be encrypted since the request library does not understand that.
 SBVZ_CERT = secrets/bsn-server-test-crt.key
@@ -93,3 +95,13 @@ LIFETIME = 600
 REDIS_PREFIX = TVS:
 # RSA key to sign JWT token
 RSA_SIGNING_KEY = secrets/private_unencrypted.pem
+
+[RVIG]
+# Path to the RVIG cert
+CERT=
+# RVIG username
+USERNAME=
+# RVIG username
+PASSWORD=
+# RVIG environment valid options: mock / docker / prod
+ENVIRONMENT=mock

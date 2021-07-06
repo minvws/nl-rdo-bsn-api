@@ -310,6 +310,12 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
                 jsonify({"errors": ["Failed to match bsn with birth date"]}),
                 HTTPStatus.BAD_REQUEST,
             )
+        except exceptions.BsnNoMatchWithPostalCode as error:
+            logger.warning("Failed to match bsn with postal code %s", error)
+            return (
+                jsonify({"errors": ["Failed to match bsn with postal code"]}),
+                HTTPStatus.BAD_REQUEST,
+            )
         except exceptions.BsnNotFoundException as error:
             logger.warning("BSN does not exists %s", error)
             return (

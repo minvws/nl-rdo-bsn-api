@@ -18,37 +18,14 @@ from bsn_to_name.rvig import rvig
 from bsn_to_name import database
 from bsn_to_name.bsn import BSNOpvragenService
 from bsn_to_name import exceptions
-
-FAKE_RESULT = {
-    "firstNames": "Voornaam",
-    "surname": "Achternaam",
-    "prefixSurname": "Tussenvoegsel",
-    "location": "TestLocatie",
-    "gender": "V",
-    "honorary_title": "PS",
-    "postal_code": "1234AB",
-    "infix_partner": "van",
-    "designation_name": "E",
-    "surname_partner": "Peters",
-    "street_name": "Banenenweg",
-    "house_number": "66",
-    "house_letter": "A",
-    "house_number_additional": "B",
-    "info_house_number": "Eerste verdieping",
-    "location_information": "Middelste gebouw",
-    "country_address_foreign": "Duitsland",
-    "first_row_foreign_address": "Pariser Platz",
-    "second_row_foreign_address": "10117 Berlin",
-    "third_row_foreign_address": "Platz",
-    "date_of_birth": "19870401",
-}
+from bsn_to_name import fake_data
 
 
 def request_name_from_bsn(
     bsn: str, date_of_birth: str, postal_code: str, use_fake_data: bool
 ) -> dict:
     if use_fake_data:
-        return FAKE_RESULT
+        return validate_bsn_result(fake_data.FAKE_DATA, date_of_birth, postal_code)
 
     bsn_result = None
     if config["DEFAULT"]["APP_MODE"].lower() == "zkvi":
@@ -59,7 +36,7 @@ def request_name_from_bsn(
         except exceptions.ConnectionErrorException as error:
             # Unable to communicate with the BSN api
             raise Exception("BSN: Failed to retrieve persoon data from BSN.") from error
-        except Exception as error:
+        except exceptions.BsnNotFoundException as error:
             raise exceptions.BsnNotFoundException(
                 "BSN: Person not found or received other error messages"
             ) from error
@@ -71,7 +48,7 @@ def request_name_from_bsn(
         except exceptions.ConnectionErrorException as error:
             # Unable to communicate with the BSN api
             raise Exception("BSN: Failed to retrieve persoon data from BSN.") from error
-        except Exception as error:
+        except exceptions.BsnNotFoundException as error:
             raise exceptions.BsnNotFoundException(
                 "BSN: Person not found or received other error messages"
             ) from error

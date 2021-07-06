@@ -1,10 +1,10 @@
-from bsn_to_name.constants import TESTS_DIR
 from pathlib import Path
-from bsn_to_name.bsn.models import Resultaat
 import pytest
+from bsn_to_name.bsn.models import Resultaat
 from bsn_to_name.appfactory import create_app
 from bsn_to_name import database
 from bsn_to_name import config
+from bsn_to_name.constants import TESTS_DIR
 from testcontainers.redis import RedisContainer
 
 
@@ -45,7 +45,7 @@ def fake_rvig_data():
         "Geslachtsnaam": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Goede"),
         "AdelijkeTitel": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="PS"),
         "Geboortedatum": Resultaat(
-            Opgegeven=None, Afwijkend=None, Werkelijk="19870401"
+            Opgegeven=None, Afwijkend=None, Werkelijk="19700501"
         ),
         # Categorie 05    Huwelijk/geregistreerd partnerschap
         "GeslachtsnaamPartner": Resultaat(
@@ -62,7 +62,7 @@ def fake_rvig_data():
             Opgegeven=None, Afwijkend=None, Werkelijk="B"
         ),
         "AanduidingBijHuisnummer": Resultaat(
-            Opgegeven=None, Afwijkend=None, Werkelijk="Eerste verdieping"
+            Opgegeven=None, Afwijkend=None, Werkelijk="by"
         ),
         "Postcode": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="1234AB"),
         "Woonplaatsnaam": Resultaat(

@@ -187,7 +187,7 @@ def test_disable_jwt(client, test_db, caplog):
         "/lookup",
         json={
             "bsn": encrypt_test_value("000000012", public_key),
-            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "date_of_birth": encrypt_test_value("19700501", public_key),
             "public_key": bytes(frontend_public_key).hex(),
             "user_email": "testgebruiker@rijksoverheid.nl",
             "user_name": "test gebruiker",
@@ -231,7 +231,7 @@ def test_enable_jwt(client, test_db, caplog, redis_connection):
         "/lookup",
         json={
             "bsn": encrypt_test_value("000000012", public_key),
-            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "date_of_birth": encrypt_test_value("19700501", public_key),
             "public_key": bytes(frontend_public_key).hex(),
             "user_email": "testgebruiker@rijksoverheid.nl",
             "user_name": "test gebruiker",
@@ -271,7 +271,7 @@ def test_validate_request(client, test_db):
         "/lookup",
         json={
             "bsn": encrypt_test_value("000000012", public_key),
-            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "date_of_birth": encrypt_test_value("19700501", public_key),
             "public_key": "something",
             "user_email": "testgebruiker@rijksoverheid.nl",
             "user_name": "test gebruiker",
@@ -298,7 +298,7 @@ def test_validate_request(client, test_db):
         "/lookup",
         json={
             "bsn": encrypt_test_value("000000012", public_key),
-            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "date_of_birth": encrypt_test_value("19700501", public_key),
             "public_key": "something",
             "user_email": "testgebruiker@rijksoverheid.nl",
             "user_name": "test gebruiker",
@@ -331,7 +331,7 @@ def test_validate_request(client, test_db):
         "/lookup",
         json={
             "bsn": encrypt_test_value("000000014", public_key),
-            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "date_of_birth": encrypt_test_value("19700501", public_key),
             "public_key": bytes(frontend_public_key).hex(),
             "user_email": "testgebruiker@rijksoverheid.nl",
             "user_name": "test gebruiker",
@@ -366,7 +366,7 @@ def test_validate_request(client, test_db):
         "source": "prod/svbz",
         "relation": "onbekend",
         "bsn": "000000014",
-        "date_of_birth": "01051970",
+        "date_of_birth": "19700501",
         "activity": "User attemped to request information",
     }
 
@@ -493,7 +493,7 @@ def test_no_date_of_birth_provided_but_postal_code(
         decrypt_test_value(data["prefixSurname"], frontend_private_key)
         == "Tussenvoegsel"
     )
-    assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
+    assert decrypt_test_value(data["location"], frontend_private_key) == "Amsterdam"
 
     # Test JWT token
     assert data["jwt"]
@@ -582,7 +582,7 @@ def test_lookup_bsn(client, test_db, caplog, redis_connection):
         "/lookup",
         json={
             "bsn": encrypt_test_value("000000012", public_key),
-            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "date_of_birth": encrypt_test_value("19700501", public_key),
             "public_key": bytes(frontend_public_key).hex(),
             "user_email": "testgebruiker@rijksoverheid.nl",
             "user_name": "test gebruiker",
@@ -618,7 +618,7 @@ def test_lookup_bsn(client, test_db, caplog, redis_connection):
         decrypt_test_value(data["prefixSurname"], frontend_private_key)
         == "Tussenvoegsel"
     )
-    assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
+    assert decrypt_test_value(data["location"], frontend_private_key) == "Amsterdam"
 
     # Test JWT token
     assert data["jwt"]
@@ -676,7 +676,7 @@ def test_lookup_bsn(client, test_db, caplog, redis_connection):
         "source": "prod/svbz",
         "relation": "onbekend",
         "bsn": "000000012",
-        "date_of_birth": "01051970",
+        "date_of_birth": "19700501",
         "activity": "User attemped to request information",
     }
 
@@ -707,7 +707,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
         "/lookup",
         json={
             "bsn": encrypt_test_value("000000012", public_key),
-            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "date_of_birth": encrypt_test_value("19700501", public_key),
             "public_key": bytes(frontend_public_key).hex(),
             "user_email": "testgebruiker@rijksoverheid.nl",
             "user_name": "test gebruiker",
@@ -761,13 +761,13 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
     assert data.get("house_number") != "66"
     assert data.get("house_letter") != "A"
     assert data.get("house_number_additional") != "B"
-    assert data.get("info_house_number") != "Eerste verdieping"
+    assert data.get("info_house_number") != "by"
     assert data.get("location_information") != "Middelste gebouw"
     assert data.get("country_address_foreign") != "Duitsland"
     assert data.get("first_row_foreign_address") != "Pariser Platz"
     assert data.get("second_row_foreign_address") != "10117 Berlin"
     assert data.get("third_row_foreign_address") != "Platz"
-    assert data.get("date_of_birth") != "19870401"
+    assert data.get("date_of_birth") != "19700501"
 
     assert decrypt_test_value(data["firstNames"], frontend_private_key) == "Voornaam"
     assert decrypt_test_value(data["surname"], frontend_private_key) == "Achternaam"
@@ -784,10 +784,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
     assert (
         decrypt_test_value(data["house_number_additional"], frontend_private_key) == "B"
     )
-    assert (
-        decrypt_test_value(data["info_house_number"], frontend_private_key)
-        == "Eerste verdieping"
-    )
+    assert decrypt_test_value(data["info_house_number"], frontend_private_key) == "by"
     assert (
         decrypt_test_value(data["location_information"], frontend_private_key)
         == "Middelste gebouw"
@@ -808,13 +805,13 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
         decrypt_test_value(data["third_row_foreign_address"], frontend_private_key)
         == "Platz"
     )
-    assert decrypt_test_value(data["date_of_birth"], frontend_private_key) == "19870401"
+    assert decrypt_test_value(data["date_of_birth"], frontend_private_key) == "19700501"
 
     assert (
         decrypt_test_value(data["prefixSurname"], frontend_private_key)
         == "Tussenvoegsel"
     )
-    assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
+    assert decrypt_test_value(data["location"], frontend_private_key) == "Amsterdam"
 
     # Test JWT token
     jws_object = JWS()
@@ -871,7 +868,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
         "source": "prod/svbz",
         "relation": "onbekend",
         "bsn": "000000012",
-        "date_of_birth": "01051970",
+        "date_of_birth": "19700501",
         "activity": "User attemped to request information",
     }
 
@@ -891,7 +888,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
 def test_lookup_bsn_with_dossier_data(client, test_db, test_config, redis_connection):
     # Make a hash
     config.config["DEFAULT"]["APP_MODE"] = "ZKVI"
-    initial_hash = "00000001201051970Achternaam"
+    initial_hash = "00000001219700501Achternaam"
     bsn_external = nacl.hash.blake2b(
         initial_hash.encode(),
         salt=test_config["DOSSIER_STATIC_SALT"].encode(),
@@ -925,7 +922,7 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config, redis_connec
         "/lookup",
         json={
             "bsn": encrypt_test_value("000000012", public_key),
-            "date_of_birth": encrypt_test_value("01051970", public_key),
+            "date_of_birth": encrypt_test_value("19700501", public_key),
             "public_key": bytes(frontend_public_key).hex(),
             "user_email": "testgebruiker@rijksoverheid.nl",
             "user_name": "test gebruiker",
@@ -969,7 +966,7 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config, redis_connec
         decrypt_test_value(data["prefixSurname"], frontend_private_key)
         == "Tussenvoegsel"
     )
-    assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
+    assert decrypt_test_value(data["location"], frontend_private_key) == "Amsterdam"
     assert data["jwt"]
     assert decrypt_test_value(data["dossiers"], frontend_private_key) == json.dumps(
         [

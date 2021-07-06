@@ -6,7 +6,7 @@ from bsn_to_name import config, exceptions, services
 def test_validate_bsn_result_rvig(caplog, fake_rvig_data):
 
     # Should return valid results
-    result = services.validate_bsn_result(fake_rvig_data, "1987-04-01", None)
+    result = services.validate_bsn_result(fake_rvig_data, None, "1234")
     assert result == {
         "firstNames": "Naomi",
         "surname": "Goede",
@@ -22,13 +22,13 @@ def test_validate_bsn_result_rvig(caplog, fake_rvig_data):
         "house_number": "66",
         "house_letter": "A",
         "house_number_additional": "B",
-        "info_house_number": "Eerste verdieping",
+        "info_house_number": "by",
         "location_information": "Middelste gebouw",
         "country_address_foreign": "Duitsland",
         "first_row_foreign_address": "Pariser Platz",
         "second_row_foreign_address": "10117 Berlin",
         "third_row_foreign_address": "Platz",
-        "date_of_birth": "19870401",
+        "date_of_birth": "19700501",
     }
 
 

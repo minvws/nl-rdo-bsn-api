@@ -45,7 +45,7 @@ def test_get_pii_happy_flow(requests_mock, current_path, client):
         "Huisnummer": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="66"),
         "Huisletter": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="A"),
         "Huisnummertoevoeging": Resultaat(
-            Opgegeven=None, Afwijkend=None, Werkelijk="Eerste verdieping"
+            Opgegeven=None, Afwijkend=None, Werkelijk="by"
         ),
         "AanduidingBijHuisnummer": Resultaat(
             Opgegeven=None, Afwijkend=None, Werkelijk="B"

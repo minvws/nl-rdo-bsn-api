@@ -496,14 +496,13 @@ def test_no_date_of_birth_provided_but_postal_code(
     assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
 
     # Test JWT token
-    assert decrypt_test_value(data["jwt"], frontend_private_key)
-    decrypted_jwt_value = decrypt_test_value(data["jwt"], frontend_private_key)
+    assert data["jwt"]
     jws_object = JWS()
     signing_key = RSAKey(
         key=rsa_load("secrets/private_unencrypted.pem"), alg="RS256", kid="RSAKEYID"
     )
     decoded_jwt_token = jws_object.verify_compact(
-        decrypted_jwt_value, keys=[signing_key], allow_none=True
+        data["jwt"], keys=[signing_key], allow_none=True
     )
     assert decoded_jwt_token["iss"] == config.config["JWT"]["ISS"]
     assert (
@@ -622,14 +621,13 @@ def test_lookup_bsn(client, test_db, caplog, redis_connection):
     assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
 
     # Test JWT token
-    assert decrypt_test_value(data["jwt"], frontend_private_key)
-    decrypted_jwt_value = decrypt_test_value(data["jwt"], frontend_private_key)
+    assert data["jwt"]
     jws_object = JWS()
     signing_key = RSAKey(
         key=rsa_load("secrets/private_unencrypted.pem"), alg="RS256", kid="RSAKEYID"
     )
     decoded_jwt_token = jws_object.verify_compact(
-        decrypted_jwt_value, keys=[signing_key], allow_none=True
+        data["jwt"], keys=[signing_key], allow_none=True
     )
     assert decoded_jwt_token["iss"] == config.config["JWT"]["ISS"]
     assert (
@@ -819,14 +817,12 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
     assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
 
     # Test JWT token
-    assert decrypt_test_value(data["jwt"], frontend_private_key)
-    decrypted_jwt_value = decrypt_test_value(data["jwt"], frontend_private_key)
     jws_object = JWS()
     signing_key = RSAKey(
         key=rsa_load("secrets/private_unencrypted.pem"), alg="RS256", kid="RSAKEYID"
     )
     decoded_jwt_token = jws_object.verify_compact(
-        decrypted_jwt_value, keys=[signing_key], allow_none=True
+        data["jwt"], keys=[signing_key], allow_none=True
     )
     assert decoded_jwt_token["iss"] == config.config["JWT"]["ISS"]
     assert (
@@ -974,7 +970,7 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config, redis_connec
         == "Tussenvoegsel"
     )
     assert decrypt_test_value(data["location"], frontend_private_key) == "TestLocatie"
-    assert decrypt_test_value(data["jwt"], frontend_private_key)
+    assert data["jwt"]
     assert decrypt_test_value(data["dossiers"], frontend_private_key) == json.dumps(
         [
             {
@@ -994,14 +990,12 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config, redis_connec
     assert not audit_trails[1]["failed"]
 
     # Test JWT token
-    assert decrypt_test_value(data["jwt"], frontend_private_key)
-    decrypted_jwt_value = decrypt_test_value(data["jwt"], frontend_private_key)
     jws_object = JWS()
     signing_key = RSAKey(
         key=rsa_load("secrets/private_unencrypted.pem"), alg="RS256", kid="RSAKEYID"
     )
     decoded_jwt_token = jws_object.verify_compact(
-        decrypted_jwt_value, keys=[signing_key], allow_none=True
+        data["jwt"], keys=[signing_key], allow_none=True
     )
     assert decoded_jwt_token["iss"] == config.config["JWT"]["ISS"]
     assert (

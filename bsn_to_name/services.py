@@ -355,7 +355,6 @@ def encrypt_request(data, public_key):
         )
 
     for field in [
-        "jwt",
         "gender",
         "honorary_title",
         "postal_code",
@@ -377,6 +376,10 @@ def encrypt_request(data, public_key):
     ]:
         if field in data:
             encrypted_data[field] = encrypt_value(data[field], public_key)
+
+    # Adding JWT unencrypted
+    if "jwt" in data:
+        encrypted_data["jwt"] = data["jwt"]
 
     return encrypted_data
 

@@ -31,7 +31,7 @@ def connect(database_name=None, user=None, password=None):
 
 
 def redis_connect():
-    if config["REDIS"]["SSL_ENABLED"] is True:
+    if config["REDIS"]["SSL_ENABLED"] not in ["disable", "", None]:
         return redis.StrictRedis(
             decode_responses=True,
             host=config["REDIS"]["HOST"],

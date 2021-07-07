@@ -73,7 +73,7 @@ HOST=127.0.0.9
 PORT=6379
 
 # Enable / Disable SSL connection
-SSL_ENABLED=false
+SSL_ENABLED=disable
 
 # Add SSL settings (is optional if SSL_ENABLED is false)
 SSL_KEYFILE=

@@ -69,4 +69,7 @@ def test_get_pii_happy_flow(requests_mock, current_path, client):
         "Regel3AdresBuitenland": Resultaat(
             Opgegeven=None, Afwijkend=None, Werkelijk="Platz"
         ),
+        "GemeenteVanInschrijving": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=None
+        ),
     }

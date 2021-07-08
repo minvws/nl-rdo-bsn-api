@@ -66,6 +66,13 @@ def request_name_from_bsn(
     return validate_bsn_result(bsn_result, date_of_birth, postal_code)
 
 
+def get_bsn_result_item(bsn_result, key):
+    if key in bsn_result and bsn_result[key]:
+        return bsn_result[key].Werkelijk
+
+    return ""
+
+
 def validate_bsn_result(bsn_result, date_of_birth, postal_code):
     bsn_result_date = bsn_result["Geboortedatum"].Werkelijk
     bsn_result_postal_code = bsn_result["Postcode"].Werkelijk
@@ -98,9 +105,9 @@ def validate_bsn_result(bsn_result, date_of_birth, postal_code):
                 "BSN: Failed because postal code not identical."
             )
 
-    location = bsn_result["Woonplaatsnaam"].Werkelijk
+    location = get_bsn_result_item(bsn_result, "Woonplaatsnaam")
     if not location:
-        location = bsn_result["GemeenteVanInschrijving"].Werkelijk
+        location = get_bsn_result_item(bsn_result, "GemeenteVanInschrijving")
 
     out_data = {
         "firstNames": bsn_result["Voornamen"].Werkelijk,
@@ -109,6 +116,7 @@ def validate_bsn_result(bsn_result, date_of_birth, postal_code):
         "location": location,
     }
 
+    # TO-DO: make this a bit cleaner and safer to get all the results
     if "Geslachtsaanduiding" in bsn_result:
         out_data["gender"] = bsn_result["Geslachtsaanduiding"].Werkelijk
 

@@ -336,4 +336,8 @@ def _unpack_rvig_result(result):
         "Regel3AdresBuitenland": Resultaat(
             Opgegeven=None, Afwijkend=None, Werkelijk=third_row_foreign_address
         ),
+        # We have no permission to request gemeente van inschrijving from RVIG
+        "GemeenteVanInschrijving": Resultaat(
+            Opgegeven=None, Afwijkend=None, Werkelijk=None
+        ),
     }

@@ -32,6 +32,98 @@ def test_validate_bsn_result_rvig(caplog, fake_rvig_data):
     }
 
 
+def test_validate_bsn_result_rvig_without_location(caplog, fake_rvig_data):
+
+    # Should return valid results
+    del fake_rvig_data["Woonplaatsnaam"]
+    assert not fake_rvig_data.get("Woonplaatsnaam")
+    result = services.validate_bsn_result(fake_rvig_data, None, "1234")
+    assert result == {
+        "firstNames": "Naomi",
+        "surname": "Goede",
+        "prefixSurname": "van het",
+        "location": "",
+        "gender": "V",
+        "honorary_title": "PS",
+        "postal_code": "1234AB",
+        "infix_partner": "van",
+        "designation_name": "E",
+        "surname_partner": "Peters",
+        "street_name": "Banenenweg",
+        "house_number": "66",
+        "house_letter": "A",
+        "house_number_additional": "B",
+        "info_house_number": "by",
+        "location_information": "Middelste gebouw",
+        "country_address_foreign": "Duitsland",
+        "first_row_foreign_address": "Pariser Platz",
+        "second_row_foreign_address": "10117 Berlin",
+        "third_row_foreign_address": "Platz",
+        "date_of_birth": "19700501",
+    }
+
+
+def test_validate_bsn_result_rvig_empty_location(caplog, fake_rvig_data):
+
+    # Should return valid results
+    fake_rvig_data["Woonplaatsnaam"] = None
+    result = services.validate_bsn_result(fake_rvig_data, None, "1234")
+    assert result == {
+        "firstNames": "Naomi",
+        "surname": "Goede",
+        "prefixSurname": "van het",
+        "location": "",
+        "gender": "V",
+        "honorary_title": "PS",
+        "postal_code": "1234AB",
+        "infix_partner": "van",
+        "designation_name": "E",
+        "surname_partner": "Peters",
+        "street_name": "Banenenweg",
+        "house_number": "66",
+        "house_letter": "A",
+        "house_number_additional": "B",
+        "info_house_number": "by",
+        "location_information": "Middelste gebouw",
+        "country_address_foreign": "Duitsland",
+        "first_row_foreign_address": "Pariser Platz",
+        "second_row_foreign_address": "10117 Berlin",
+        "third_row_foreign_address": "Platz",
+        "date_of_birth": "19700501",
+    }
+
+
+def test_validate_bsn_result_rvig_empty_gemeentevaninschrijving(caplog, fake_rvig_data):
+
+    # Should return valid results
+    fake_rvig_data["Woonplaatsnaam"] = None
+    fake_rvig_data["GemeenteVanInschrijving"] = None
+    result = services.validate_bsn_result(fake_rvig_data, None, "1234")
+    assert result == {
+        "firstNames": "Naomi",
+        "surname": "Goede",
+        "prefixSurname": "van het",
+        "location": "",
+        "gender": "V",
+        "honorary_title": "PS",
+        "postal_code": "1234AB",
+        "infix_partner": "van",
+        "designation_name": "E",
+        "surname_partner": "Peters",
+        "street_name": "Banenenweg",
+        "house_number": "66",
+        "house_letter": "A",
+        "house_number_additional": "B",
+        "info_house_number": "by",
+        "location_information": "Middelste gebouw",
+        "country_address_foreign": "Duitsland",
+        "first_row_foreign_address": "Pariser Platz",
+        "second_row_foreign_address": "10117 Berlin",
+        "third_row_foreign_address": "Platz",
+        "date_of_birth": "19700501",
+    }
+
+
 def test_validate_bsn_result(caplog, fake_sbvz_data):
     config.config["DEFAULT"]["ALLOW_YEAR_FORMAT"] = "False"
 

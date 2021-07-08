@@ -68,9 +68,6 @@ jobs:
       - name: Create Redis BSN key (for testing)
         run: |
           php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/redis_bsn_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/redis_bsn_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
-      - name: Create redis DB (for testing)
-        run: |
-          php -r '$keypair = sodium_crypto_box_keypair(); file_put_contents("secrets/redis_bsn_key.pub", base64_encode(sodium_crypto_box_publickey($keypair))); file_put_contents("secrets/redis_bsn_key.priv", base64_encode(sodium_crypto_box_secretkey($keypair)));'
       - name: Create RSA signing key (for testing)
         run: openssl genrsa -out secrets/private_unencrypted.pem 2048
       - name: Test with unittest

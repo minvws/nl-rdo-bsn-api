@@ -26,7 +26,7 @@ AUDIT_DB_KEY = secrets/audit_db_key.pub
 DOSSIER_DB_KEY = secrets/dossier_db_key.priv
 
 # Public key to encrypt BSN in Redis database
-REDIS_BSN_PUBLIC_KEY = secrets/redis_bsn_key.pub
+REDIS_BSN_SYMM_KEY = secrets/redis_bsn_key.pub
 
 # Salt used to create a hash for dossiers
 DOSSIER_STATIC_SALT = aaaaaaaaaaaaaaaa

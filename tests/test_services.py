@@ -1,4 +1,5 @@
 import json
+import pickle
 import pytest
 import nacl.hash
 import nacl.utils
@@ -35,7 +36,7 @@ def decrypt_test_value(value, private_key):
 
 
 def decrypt_test_secretbox_value(value, private_key):
-    box = nacl.secret.SecretBox(private_key, encoder=Base64Encoder)
+    box = nacl.secret.SecretBox(bytes.fromhex(private_key))
     nonce = Base64Encoder.decode(value["nonce"])
     value_decrypted = box.decrypt(
         value["payload"], nonce, encoder=Base64Encoder
@@ -562,9 +563,9 @@ def test_no_date_of_birth_provided_but_postal_code(
     )
     redis_result = redis_connection.get(redis_access_key)
     assert redis_result
-    redis_result_decoded = json.loads(Base64Encoder.decode(redis_result))
+    redis_result_decoded = json.loads(Base64Encoder.decode(pickle.loads(redis_result)))
     decrypted_redis_bsn = decrypt_test_secretbox_value(
-        redis_result_decoded, get_test_rawkey_from_file("secrets/redis_bsn_key.pub")
+        redis_result_decoded, config.config["DEFAULT"]["REDIS_BSN_SYMM_KEY"]
     )
     assert decrypted_redis_bsn == "000000012"
 
@@ -686,9 +687,9 @@ def test_lookup_bsn(client, test_db, caplog, redis_connection):
     )
     redis_result = redis_connection.get(redis_access_key)
     assert redis_result
-    redis_result_decoded = json.loads(Base64Encoder.decode(redis_result))
+    redis_result_decoded = json.loads(Base64Encoder.decode(pickle.loads(redis_result)))
     decrypted_redis_bsn = decrypt_test_secretbox_value(
-        redis_result_decoded, get_test_rawkey_from_file("secrets/redis_bsn_key.pub")
+        redis_result_decoded, config.config["DEFAULT"]["REDIS_BSN_SYMM_KEY"]
     )
     assert decrypted_redis_bsn == "000000012"
 
@@ -878,9 +879,9 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
     )
     redis_result = redis_connection.get(redis_access_key)
     assert redis_result
-    redis_result_decoded = json.loads(Base64Encoder.decode(redis_result))
+    redis_result_decoded = json.loads(Base64Encoder.decode(pickle.loads(redis_result)))
     decrypted_redis_bsn = decrypt_test_secretbox_value(
-        redis_result_decoded, get_test_rawkey_from_file("secrets/redis_bsn_key.pub")
+        redis_result_decoded, config.config["DEFAULT"]["REDIS_BSN_SYMM_KEY"]
     )
     assert decrypted_redis_bsn == "000000012"
 
@@ -1026,8 +1027,10 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config, redis_connec
     )
     redis_result = redis_connection.get(redis_access_key)
     assert redis_result
-    redis_result_decoded = json.loads(Base64Encoder.decode(redis_result))
+    redis_result_decoded = json.loads(
+        Base64Encoder.decode(pickle.loads((redis_result)))
+    )
     decrypted_redis_bsn = decrypt_test_secretbox_value(
-        redis_result_decoded, get_test_rawkey_from_file("secrets/redis_bsn_key.pub")
+        redis_result_decoded, config.config["DEFAULT"]["REDIS_BSN_SYMM_KEY"]
     )
     assert decrypted_redis_bsn == "000000012"

@@ -25,8 +25,9 @@ AUDIT_DB_KEY = secrets/audit_db_key.pub
 # monster needs to return information from additional dossiers
 DOSSIER_DB_KEY = secrets/dossier_db_key.priv
 
-# Public key to encrypt BSN in Redis database
-REDIS_BSN_PUBLIC_KEY = secrets/redis_bsn_key.pub
+# Key to encrypt BSN in Redis database
+# note: this value must be hex encoded!
+REDIS_BSN_SYMM_KEY = 28819A9B388F57B192ADAF1238D080E3C7D4090910BA7AE020AFCEAEB6408AA1
 
 # Salt used to create a hash for dossiers
 DOSSIER_STATIC_SALT = aaaaaaaaaaaaaaaa

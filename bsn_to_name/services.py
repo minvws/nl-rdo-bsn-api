@@ -1,6 +1,7 @@
 import json
 from typing import Tuple
 import time
+import pickle
 import secrets
 import base64
 import nacl.hash
@@ -105,85 +106,39 @@ def validate_bsn_result(bsn_result, date_of_birth, postal_code):
                 "BSN: Failed because postal code not identical."
             )
 
+    fields = {
+        "firstNames": "Voornamen",
+        "surname": "Geslachtsnaam",
+        "prefixSurname": "VoorvoegselGeslachtsnaam",
+        "gender": "Geslachtsaanduiding",
+        "honorary_title": "AdelijkeTitel",
+        "postal_code": "Postcode",
+        "infix_partner": "VoorvoegselGeslachtsnaamPartner",
+        "designation_name": "AanduidingNaamgebruik",
+        "surname_partner": "GeslachtsnaamPartner",
+        "street_name": "Straatnaam",
+        "house_number": "Huisnummer",
+        "house_letter": "Huisletter",
+        "house_number_additional": "Huisnummertoevoeging",
+        "info_house_number": "AanduidingBijHuisnummer",
+        "location_information": "Locatiebeschrijving",
+        "country_address_foreign": "LandAdresBuitenland",
+        "first_row_foreign_address": "Regel1AdresBuitenland",
+        "second_row_foreign_address": "Regel2AdresBuitenland",
+        "third_row_foreign_address": "Regel3AdresBuitenland",
+        "date_of_birth": "Geboortedatum",
+    }
+
     location = get_bsn_result_item(bsn_result, "Woonplaatsnaam")
     if not location:
         location = get_bsn_result_item(bsn_result, "GemeenteVanInschrijving")
 
-    out_data = {
-        "firstNames": bsn_result["Voornamen"].Werkelijk,
-        "surname": bsn_result["Geslachtsnaam"].Werkelijk,
-        "prefixSurname": bsn_result["VoorvoegselGeslachtsnaam"].Werkelijk,
-        "location": location,
-    }
+    out_data = {"location": location}
+    for field in fields:
+        if fields[field] not in bsn_result:
+            continue
 
-    # TO-DO: make this a bit cleaner and safer to get all the results
-    if "Geslachtsaanduiding" in bsn_result:
-        out_data["gender"] = bsn_result["Geslachtsaanduiding"].Werkelijk
-
-    if "AdelijkeTitel" in bsn_result:
-        out_data["honorary_title"] = bsn_result["AdelijkeTitel"].Werkelijk
-
-    if "Postcode" in bsn_result:
-        out_data["postal_code"] = bsn_result["Postcode"].Werkelijk
-
-    if "VoorvoegselGeslachtsnaamPartner" in bsn_result:
-        out_data["infix_partner"] = bsn_result[
-            "VoorvoegselGeslachtsnaamPartner"
-        ].Werkelijk
-
-    if "VoorvoegselGeslachtsnaamPartner" in bsn_result:
-        out_data["infix_partner"] = bsn_result[
-            "VoorvoegselGeslachtsnaamPartner"
-        ].Werkelijk
-
-    if "AanduidingNaamgebruik" in bsn_result:
-        out_data["designation_name"] = bsn_result["AanduidingNaamgebruik"].Werkelijk
-
-    if "GeslachtsnaamPartner" in bsn_result:
-        out_data["surname_partner"] = bsn_result["GeslachtsnaamPartner"].Werkelijk
-
-    if "Straatnaam" in bsn_result:
-        out_data["street_name"] = bsn_result["Straatnaam"].Werkelijk
-
-    if "Huisnummer" in bsn_result:
-        out_data["house_number"] = bsn_result["Huisnummer"].Werkelijk
-
-    if "Huisletter" in bsn_result:
-        out_data["house_letter"] = bsn_result["Huisletter"].Werkelijk
-
-    if "Huisnummertoevoeging" in bsn_result:
-        out_data["house_number_additional"] = bsn_result[
-            "Huisnummertoevoeging"
-        ].Werkelijk
-
-    if "AanduidingBijHuisnummer" in bsn_result:
-        out_data["info_house_number"] = bsn_result["AanduidingBijHuisnummer"].Werkelijk
-
-    if "Locatiebeschrijving" in bsn_result:
-        out_data["location_information"] = bsn_result["Locatiebeschrijving"].Werkelijk
-
-    if "LandAdresBuitenland" in bsn_result:
-        out_data["country_address_foreign"] = bsn_result[
-            "LandAdresBuitenland"
-        ].Werkelijk
-
-    if "Regel1AdresBuitenland" in bsn_result:
-        out_data["first_row_foreign_address"] = bsn_result[
-            "Regel1AdresBuitenland"
-        ].Werkelijk
-
-    if "Regel2AdresBuitenland" in bsn_result:
-        out_data["second_row_foreign_address"] = bsn_result[
-            "Regel2AdresBuitenland"
-        ].Werkelijk
-
-    if "Regel3AdresBuitenland" in bsn_result:
-        out_data["third_row_foreign_address"] = bsn_result[
-            "Regel3AdresBuitenland"
-        ].Werkelijk
-
-    if "Geboortedatum" in bsn_result:
-        out_data["date_of_birth"] = bsn_result["Geboortedatum"].Werkelijk
+        out_data[field] = get_bsn_result_item(bsn_result, fields[field])
 
     return out_data
 
@@ -245,8 +200,7 @@ def request_dossiers_from_bsn(bsn_external: str) -> Tuple[dict, str]:
 
 def encrypt_bsn_for_jwt_token(plaintext: str):
     nonce = nacl.utils.random(SecretBox.NONCE_SIZE)
-    raw_local_enc_key = rawkey_from_file("REDIS_BSN_PUBLIC_KEY")
-    secret_box = SecretBox(raw_local_enc_key, encoder=Base64Encoder)
+    secret_box = SecretBox(bytes.fromhex(config["REDIS"]["REDIS_BSN_SYMM_KEY"]))
     encrypted_msg = secret_box.encrypt(plaintext.encode(), nonce=nonce)
     payload = {
         "payload": Base64Encoder.encode(encrypted_msg.ciphertext).decode(),
@@ -275,7 +229,7 @@ def generate_jwt_token_from_bsn(bsn: str):
 
     # Store access_key and BSN in Redis database
     redis_connection = database.redis_connect()
-    redis_connection.set(redis_access_key, encrypted_bsn)
+    redis_connection.set(redis_access_key, pickle.dumps(encrypted_bsn))
 
     # Create JWT token
     access_token_value["at_hash"] = at_hash

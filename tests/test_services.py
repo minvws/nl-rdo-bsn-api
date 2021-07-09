@@ -753,7 +753,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
     assert data.get("surname") != "Achternaam"
     assert data.get("prefixSurname") != "Tussenvoegsel"
     assert data.get("gender") != "V"
-    assert data.get("honorary_title") != "PS"
+    assert data.get("honorary_title") != ""
     assert data.get("postal_code") != "1234AB"
     assert data.get("infix_partner") != "van"
     assert data.get("designation_name") != "E"
@@ -773,7 +773,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
     assert decrypt_test_value(data["firstNames"], frontend_private_key) == "Voornaam"
     assert decrypt_test_value(data["surname"], frontend_private_key) == "Achternaam"
     assert decrypt_test_value(data["gender"], frontend_private_key) == "V"
-    assert decrypt_test_value(data["honorary_title"], frontend_private_key) == "PS"
+    assert decrypt_test_value(data["honorary_title"], frontend_private_key) == ""
 
     assert decrypt_test_value(data["postal_code"], frontend_private_key) == "1234AB"
     assert decrypt_test_value(data["infix_partner"], frontend_private_key) == "van"

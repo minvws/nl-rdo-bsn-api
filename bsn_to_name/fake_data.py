@@ -9,7 +9,7 @@ FAKE_DATA = {
     ),
     "Geslachtsaanduiding": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="V"),
     "Geslachtsnaam": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="Achternaam"),
-    "AdelijkeTitel": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="PS"),
+    "AdelijkeTitel": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk=""),
     "Geboortedatum": Resultaat(Opgegeven=None, Afwijkend=None, Werkelijk="19700501"),
     # Categorie 05    Huwelijk/geregistreerd partnerschap
     "GeslachtsnaamPartner": Resultaat(

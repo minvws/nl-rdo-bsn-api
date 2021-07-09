@@ -128,7 +128,6 @@ def get_pii_from_rvig(bsn: str):
                     # 81340          Regel 2 adres buitenland
                     81350,
                     # 102.20 Adelijke titel
-                    10220,
                 ]
             }
         ],
@@ -186,10 +185,6 @@ def _unpack_rvig_result(result):
                         # 04.10 Geslachtsaanduiding
                         if element.nummer == 410:
                             geslachtsaanduiding = element.waarde or geslachtsaanduiding
-
-                        # 02.20 Adelijke titel
-                        if element.nummer == 220:
-                            adel_titel = element.waarde or adel_titel
 
                         # 6110 Aanduiding naamgebruik
                         if element.nummer == 6110:

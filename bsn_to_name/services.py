@@ -231,7 +231,9 @@ def generate_jwt_token_from_bsn(bsn: str):
 
     # Store access_key and BSN in Redis database
     redis_connection = database.redis_connect()
-    redis_connection.set(redis_access_key, pickle.dumps(encrypted_bsn))
+    redis_connection.set(
+        redis_access_key, pickle.dumps(encrypted_bsn), id_token_lifetime
+    )
 
     # Create JWT token
     access_token_value["at_hash"] = at_hash

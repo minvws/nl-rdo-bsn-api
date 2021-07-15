@@ -1,4 +1,6 @@
 import json
+import uuid
+import os
 import pickle
 import pytest
 import nacl.hash
@@ -446,6 +448,7 @@ def test_no_date_of_birth_provided_but_postal_code(
     client, test_db, redis_connection, caplog
 ):
     config.config["DEFAULT"]["APP_MODE"] = "ZKVI"
+    os.environ["UNIT_TEST_JWT_SUB"] = str(uuid.uuid4())
     private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
     private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
     public_key = private_key.public_key
@@ -506,10 +509,6 @@ def test_no_date_of_birth_provided_but_postal_code(
         data["jwt"], keys=[signing_key], allow_none=True
     )
     assert decoded_jwt_token["iss"] == config.config["JWT"]["ISS"]
-    assert (
-        decoded_jwt_token["sub"]
-        == "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe"
-    )
     assert decoded_jwt_token["aud"] == [config.config["JWT"]["AUD"]]
     assert decoded_jwt_token["iat"]
     assert decoded_jwt_token["nonce"]
@@ -519,7 +518,7 @@ def test_no_date_of_birth_provided_but_postal_code(
 
     access_token_value = {
         "iss": config.config["JWT"]["ISS"],
-        "sub": "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe",
+        "sub": os.getenv("UNIT_TEST_JWT_SUB"),
         "aud": [config.config["JWT"]["AUD"]],
         "iat": int(decoded_jwt_token["iat"]),
         "exp": int(decoded_jwt_token["iat"]) + int(config.config["JWT"]["LIFETIME"]),
@@ -572,6 +571,7 @@ def test_no_date_of_birth_provided_but_postal_code(
 
 def test_lookup_bsn(client, test_db, caplog, redis_connection):
     config.config["DEFAULT"]["APP_MODE"] = "ZKVI"
+    os.environ["UNIT_TEST_JWT_SUB"] = str(uuid.uuid4())
     private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
     private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
     public_key = private_key.public_key
@@ -631,10 +631,7 @@ def test_lookup_bsn(client, test_db, caplog, redis_connection):
         data["jwt"], keys=[signing_key], allow_none=True
     )
     assert decoded_jwt_token["iss"] == config.config["JWT"]["ISS"]
-    assert (
-        decoded_jwt_token["sub"]
-        == "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe"
-    )
+    assert decoded_jwt_token["sub"] == os.getenv("UNIT_TEST_JWT_SUB")
     assert decoded_jwt_token["aud"] == [config.config["JWT"]["AUD"]]
     assert decoded_jwt_token["iat"]
     assert decoded_jwt_token["nonce"]
@@ -644,7 +641,7 @@ def test_lookup_bsn(client, test_db, caplog, redis_connection):
 
     access_token_value = {
         "iss": config.config["JWT"]["ISS"],
-        "sub": "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe",
+        "sub": os.getenv("UNIT_TEST_JWT_SUB"),
         "aud": [config.config["JWT"]["AUD"]],
         "iat": int(decoded_jwt_token["iat"]),
         "exp": int(decoded_jwt_token["iat"]) + int(config.config["JWT"]["LIFETIME"]),
@@ -698,6 +695,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
     private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
     # Setting APP_MODE to something else than ZKVI
     config.config["DEFAULT"]["APP_MODE"] = "HKVI"
+    os.environ["UNIT_TEST_JWT_SUB"] = str(uuid.uuid4())
     private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
     public_key = private_key.public_key
 
@@ -823,10 +821,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
         data["jwt"], keys=[signing_key], allow_none=True
     )
     assert decoded_jwt_token["iss"] == config.config["JWT"]["ISS"]
-    assert (
-        decoded_jwt_token["sub"]
-        == "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe"
-    )
+    assert decoded_jwt_token["sub"] == os.getenv("UNIT_TEST_JWT_SUB")
     assert decoded_jwt_token["aud"] == [config.config["JWT"]["AUD"]]
     assert decoded_jwt_token["iat"]
     assert decoded_jwt_token["nonce"]
@@ -836,7 +831,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
 
     access_token_value = {
         "iss": config.config["JWT"]["ISS"],
-        "sub": "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe",
+        "sub": os.getenv("UNIT_TEST_JWT_SUB"),
         "aud": [config.config["JWT"]["AUD"]],
         "iat": int(decoded_jwt_token["iat"]),
         "exp": int(decoded_jwt_token["iat"]) + int(config.config["JWT"]["LIFETIME"]),
@@ -889,6 +884,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
 def test_lookup_bsn_with_dossier_data(client, test_db, test_config, redis_connection):
     # Make a hash
     config.config["DEFAULT"]["APP_MODE"] = "ZKVI"
+    os.environ["UNIT_TEST_JWT_SUB"] = str(uuid.uuid4())
     initial_hash = "00000001219700501Achternaam"
     bsn_external = nacl.hash.blake2b(
         initial_hash.encode(),
@@ -996,10 +992,7 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config, redis_connec
         data["jwt"], keys=[signing_key], allow_none=True
     )
     assert decoded_jwt_token["iss"] == config.config["JWT"]["ISS"]
-    assert (
-        decoded_jwt_token["sub"]
-        == "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe"
-    )
+    assert decoded_jwt_token["sub"] == os.getenv("UNIT_TEST_JWT_SUB")
     assert decoded_jwt_token["aud"] == [config.config["JWT"]["AUD"]]
     assert decoded_jwt_token["iat"]
     assert decoded_jwt_token["nonce"]
@@ -1009,7 +1002,7 @@ def test_lookup_bsn_with_dossier_data(client, test_db, test_config, redis_connec
 
     access_token_value = {
         "iss": config.config["JWT"]["ISS"],
-        "sub": "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe",
+        "sub": os.getenv("UNIT_TEST_JWT_SUB"),
         "aud": [config.config["JWT"]["AUD"]],
         "iat": int(decoded_jwt_token["iat"]),
         "exp": int(decoded_jwt_token["iat"]) + int(config.config["JWT"]["LIFETIME"]),

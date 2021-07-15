@@ -14,7 +14,7 @@ SBVZ_WSDL_FOLDER = bsn_to_name/sbvz/wsdl
 # embed user or client names.
 ACCESS_TOKEN = client1-BRBA-demo_access_token_replace_me_with_one_or_more_token
 
-# Key file for zkvi decryption (EC key / also in h3)
+# Key file for incoming request decryption (EC key / also in other application)
 BSN_LOOKUP_KEY = secrets/zkvi.priv
 
 # Public key to encrypt data when writing to backend_db database,

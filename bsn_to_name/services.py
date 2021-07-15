@@ -1,6 +1,8 @@
+import os
 import json
-from typing import Tuple
 import time
+from typing import Tuple
+import uuid
 import pickle
 import secrets
 import base64
@@ -215,7 +217,7 @@ def generate_jwt_token_from_bsn(bsn: str):
     # Create access token
     access_token_value = {
         "iss": config["JWT"]["ISS"],
-        "sub": "eaa3c96e855089bf509db45e2405af04534aa63f118b6323dd7f1c40f203e7fe",
+        "sub": os.getenv("UNIT_TEST_JWT_SUB") or str(uuid.uuid4()),
         "aud": [config["JWT"]["AUD"]],
         "iat": int(time.time()),
         "exp": int(time.time()) + id_token_lifetime,

@@ -83,6 +83,10 @@ def configure(test_config) -> None:
     if "ENABLED" in config["JWT"] and config["JWT"]["ENABLED"].lower() == "true":
         logger.warning("JWT mode is enabled")
 
+    if os.getenv("UNIT_TEST_JWT_SUB"):
+        logger.warning("UNIT_TEST_JWT_SUB HAS BEEN ENABLED. AT_HASH IS NOT UNIQUE")
+        logger.warning("DO NOT USE THIS MODE IN PRODUCTION!")
+
 
 def validate_database_connection() -> None:
     connection = database.connect()

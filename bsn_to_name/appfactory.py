@@ -25,6 +25,7 @@ def is_valid_access_token(access_token) -> bool:
 def _read_config(config_file):
     """Read and set the config file data"""
 
+    # pylint: disable=unspecified-encoding
     with open(config_file) as config_file_object:
         config.read_file(config_file_object)
 

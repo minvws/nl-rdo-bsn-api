@@ -249,7 +249,7 @@ def generate_jwt_token_from_bsn(bsn: str):
 
 def rawkey_from_file(filename_ini_value: str = "BSN_LOOKUP_KEY"):
     keyfile = config["DEFAULT"][filename_ini_value]
-    with open(keyfile, "r") as infile:
+    with open(keyfile, "r") as infile:  # pylint: disable=unspecified-encoding
         rawkey = infile.read().strip()
 
     return rawkey

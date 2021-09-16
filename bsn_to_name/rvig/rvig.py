@@ -50,6 +50,21 @@ def deal_with_error_codes(vraag_response) -> None:
     raise exceptions.ConnectionErrorException(error_message)
 
 
+def convert_to_int(value):
+    try:
+        return int(value)
+    except ValueError:
+        return 0
+
+
+def get_waarde_from_item(item, nummer):
+    for element in item:
+        if element.nummer == nummer:
+            return element.waarde
+
+    return ""
+
+
 def get_pii_from_rvig(bsn: str):
     """
     WSDL Specificatie en mogelijke foutcodes: Zie bijlage C 7.3 van: Page 694
@@ -149,6 +164,7 @@ def _unpack_rvig_result(result):
     infix = ""
     infix_partner = ""
     designation_name = ""
+    marriage_date = ""
     surname_partner = ""
     street_name = ""
     house_number = ""
@@ -160,6 +176,19 @@ def _unpack_rvig_result(result):
     first_row_foreign_address = ""
     second_row_foreign_address = ""
     third_row_foreign_address = ""
+
+    # Requesting the 'aanduiding naamgebruik' first,
+    # so we can grab the latest partner name in one go.
+    # This way we don't have to make assumptions based
+    # on the order of the data items coming from RVIG
+    for persoonslijst in result.vraagReturn.persoonslijsten.item:
+        for categoriestapel in persoonslijst.categoriestapels.item:
+            for categorievoorkomen in categoriestapel.categorievoorkomens.item:
+                if categorievoorkomen.categorienummer == 1:
+                    designation_name = get_waarde_from_item(
+                        categorievoorkomen.elementen.item, 6110
+                    )
+
     for persoonslijst in result.vraagReturn.persoonslijsten.item:
         for categoriestapel in persoonslijst.categoriestapels.item:
             for categorievoorkomen in categoriestapel.categorievoorkomens.item:
@@ -186,21 +215,30 @@ def _unpack_rvig_result(result):
                         if element.nummer == 410:
                             geslachtsaanduiding = element.waarde or geslachtsaanduiding
 
-                        # 6110 Aanduiding naamgebruik
-                        if element.nummer == 6110:
-                            designation_name = element.waarde or designation_name
-
                 # Categorie 05    Huwelijk/geregistreerd partnerschap
                 if categorievoorkomen.categorienummer == 5:
-                    for element in categorievoorkomen.elementen.item:
+                    partner_data = categorievoorkomen.elementen.item
 
-                        # 50230          voorvoegsel geslachtsnaam partner
-                        if element.nummer == 230:
-                            infix_partner = element.waarde or infix_partner
+                    # Get the marriage start date first
+                    current_marriage_date = get_waarde_from_item(partner_data, 610)
+                    if not current_marriage_date:
+                        current_marriage_date = get_waarde_from_item(partner_data, 710)
 
-                        # 05.02.40          geslachtsnaam partner
-                        if element.nummer == 240:
-                            surname_partner = element.waarde or surname_partner
+                    # Get the current partner name
+                    current_surname_partner = get_waarde_from_item(partner_data, 240)
+                    current_infix_partner = get_waarde_from_item(partner_data, 230)
+
+                    if designation_name.lower() == "e":
+                        # designation_name == E means using 'eigen' / 'your own' surname
+                        surname_partner = current_surname_partner
+                        infix_partner = current_infix_partner
+                    elif convert_to_int(marriage_date) < convert_to_int(
+                        current_marriage_date
+                    ):
+                        # designation_name != E, using the most recent name from partner
+                        marriage_date = current_marriage_date
+                        surname_partner = current_surname_partner
+                        infix_partner = current_infix_partner
 
                 # Categorie 08    Verblijfplaats
                 if categorievoorkomen.categorienummer == 8:

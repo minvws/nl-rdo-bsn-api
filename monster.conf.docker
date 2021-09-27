@@ -53,9 +53,9 @@ DB_SSL_CERT =
 DB_SSL_KEY =
 
 # Logging settings
+LOGFILE=monster.log
 LOGLEVEL=DEBUG
-LOGFORMAT = [%%(levelname)s] [%%(asctime)-15s] (%%(threadName)-10s) %%(message)s
-LOGLOCATION=/dev/log
+LOGFORMAT = [%%(levelname)s] [%%(asctime)-15s] %%(message)s
 
 # This (test) BSN will be used in the health check endpoint
 HEALTH_BSN = 999990007

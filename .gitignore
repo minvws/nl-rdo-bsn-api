@@ -13,3 +13,4 @@ generation
 generation
 .coverage
 tokens
+*.log

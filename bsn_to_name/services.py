@@ -167,7 +167,7 @@ def request_dossiers_from_bsn(bsn_external: str) -> Tuple[dict, str]:
             'SELECT bsn_external, lot_number, vaccine_name, ' #nosec
             'first_vaccination, second_vaccination, note '
             'FROM public.dossiers '
-            "WHERE bsn_external='{0}' ".format(bsn_external)
+            f"WHERE bsn_external='{bsn_external}' "
         )
         # fmt: on
         cursor.execute(sql)
@@ -360,13 +360,12 @@ def create_audit_trail(
             failed,
         ]
 
+        column_string = ", ".join(columns)
+        values_string = ", ".join(["%s"] * len(columns))
         # fmt: off
         sql = (
-                "INSERT INTO public.audit_trails " # nosec test method
-                "({}) VALUES ({})".format(
-                    ", ".join(columns),
-                    ', '.join(['%s'] * len(columns))
-                )
+                "INSERT INTO public.audit_trails " # nosec
+                f"({column_string}) VALUES ({values_string})"
             )
         # fmt: on
         cursor.execute(sql, values)

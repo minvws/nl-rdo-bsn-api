@@ -5,7 +5,6 @@ from time import sleep
 from http import HTTPStatus
 from typing import Any, Optional, Tuple
 from flask import Flask, jsonify, request
-from flask.logging import create_logger
 from bsn_to_name.config import config
 from bsn_to_name import database, exceptions
 from bsn_to_name import services
@@ -59,7 +58,7 @@ def configure(test_config) -> None:
     keys = ["DOSSIER_DB_KEY", "BSN_LOOKUP_KEY"]
     for key in keys:
         if not os.path.exists(config["DEFAULT"][key]):
-            raise SystemError("{} is not defined. configure it.".format(key))
+            raise SystemError(f"{key} is not defined. configure it.")
 
     if not config["DEFAULT"].get("dossier_static_salt"):
         raise SystemError("dossier_static_salt is not defined in monster.conf!")
@@ -141,9 +140,16 @@ def validate_request(request_data) -> Optional[Tuple[Any, int]]:
 
 
 def create_app(test_config=None):  # pylint: disable=too-many-statements
+    config_section = "DEFAULT"
+
     app = Flask(__name__)
+    logging.basicConfig(
+        filename=config[config_section].get("LOGFILE", "monster.log"),
+        format=config[config_section].get("LOGFORMAT"),
+    )
     configure(test_config)
-    logger = create_logger(app)
+    logger = logging.getLogger(__name__)
+    logger.setLevel(config[config_section].get("LOGLEVEL", logging.WARNING))
 
     @app.route("/health/", methods=["GET"])
     def health_check():  # pylint: disable=unused-variable
@@ -169,7 +175,7 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
                 jsonify(
                     {
                         "healthy": False,
-                        "errors": ["Failed to get bsn_result: {}".format(error)],
+                        "errors": [f"Failed to get bsn_result: {error}"],
                     }
                 ),
                 HTTPStatus.BAD_REQUEST,

@@ -24,6 +24,15 @@ def create_rvig_client():
     return _client, _factory
 
 
+def change_rvig_password(password: str):
+    client, factory = create_rvig_client()
+    if not factory:
+        raise Exception("Failed to create RVIG client")
+
+    change_password_response = client.service.changePassword(password)
+    return change_password_response
+
+
 def deal_with_error_codes(vraag_response) -> None:
     """
     <resultaat>

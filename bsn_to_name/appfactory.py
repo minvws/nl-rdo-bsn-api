@@ -143,11 +143,11 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
     config_section = "DEFAULT"
 
     app = Flask(__name__)
+    configure(test_config)
     logging.basicConfig(
         filename=config[config_section].get("LOGFILE", "monster.log"),
         format=config[config_section].get("LOGFORMAT"),
     )
-    configure(test_config)
     logger = logging.getLogger(__name__)
     logger.setLevel(config[config_section].get("LOGLEVEL", logging.WARNING))
 

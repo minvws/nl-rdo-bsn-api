@@ -1,7 +1,7 @@
 import os
 import json
 import time
-from typing import Tuple
+from typing import Tuple, Dict, Any
 import uuid
 import pickle
 import secrets
@@ -200,10 +200,13 @@ def request_dossiers_from_bsn(bsn_external: str) -> Tuple[dict, str]:
     return out
 
 
-def encrypt_bsn_for_jwt_token(plaintext: str):
+def encrypt_bsn_for_jwt_token(data: Dict[str, Any]) -> bytes:
+    plaintext = base64.b64encode(json.dumps(data).encode())
     nonce = nacl.utils.random(SecretBox.NONCE_SIZE)
+
     secret_box = SecretBox(bytes.fromhex(config["REDIS"]["REDIS_BSN_SYMM_KEY"]))
-    encrypted_msg = secret_box.encrypt(plaintext.encode(), nonce=nonce)
+    encrypted_msg = secret_box.encrypt(plaintext, nonce=nonce)
+
     payload = {
         "payload": Base64Encoder.encode(encrypted_msg.ciphertext).decode(),
         "nonce": Base64Encoder.encode(encrypted_msg.nonce).decode(),
@@ -226,7 +229,9 @@ def generate_jwt_token_from_bsn(bsn: str):
     at_hash = jws.left_hash(json.dumps(access_token_value).encode("utf-8"), "HS256")
 
     # Encrypt BSN using secretBox
-    encrypted_bsn = encrypt_bsn_for_jwt_token(bsn)
+    encrypted_bsn = encrypt_bsn_for_jwt_token(
+        {"bsn": bsn, "authorization_by_proxy": False}
+    )
     redis_access_key = config["JWT"]["REDIS_PREFIX"] + at_hash
 
     # Store access_key and BSN in Redis database

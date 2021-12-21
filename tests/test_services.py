@@ -1,4 +1,5 @@
 import json
+from typing import Dict
 import uuid
 import os
 import pickle
@@ -37,17 +38,13 @@ def decrypt_test_value(value, private_key):
     )
 
 
-def decrypt_test_secretbox_value(value, private_key):
+def decrypt_test_secretbox_value(value, private_key) -> Dict:
     box = nacl.secret.SecretBox(bytes.fromhex(private_key))
     nonce = Base64Encoder.decode(value["nonce"])
     value_decrypted = box.decrypt(
         value["payload"], nonce, encoder=Base64Encoder
     ).decode()
-    return (
-        value_decrypted.decode()
-        if isinstance(value_decrypted, bytes)
-        else value_decrypted
-    )
+    return json.loads(Base64Encoder.decode(value_decrypted).decode())["bsn"]
 
 
 def create_test_dossier_entry(

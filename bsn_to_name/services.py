@@ -232,6 +232,12 @@ def generate_jwt_token_from_bsn(bsn: str):
     encrypted_bsn = encrypt_bsn_for_jwt_token(
         {"bsn": bsn, "authorization_by_proxy": False}
     )
+
+    encrypted_bsn = {
+        "type": "recrypted",
+        "result": {"bsn": encrypted_bsn},
+    }
+
     redis_access_key = config["JWT"]["REDIS_PREFIX"] + at_hash
 
     # Store access_key and BSN in Redis database

@@ -349,6 +349,7 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
             decrypted_data.get("date_of_birth") or decrypted_data.get("postal_code"),
             bsn_result.get("surname"),
         )
+        bsn_result["bsn_external"] = bsn_external
 
         # future note: Test if this properly works with ZKVI
         if config["DEFAULT"]["APP_MODE"].lower() == "zkvi":

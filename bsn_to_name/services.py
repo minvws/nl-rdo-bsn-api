@@ -331,6 +331,13 @@ def encrypt_request(data, public_key):
         if field in data:
             encrypted_data[field] = encrypt_value(data[field], public_key)
 
+    # Unencrypted fields
+    for field in [
+        "bsn_external",
+    ]:
+        if field in data:
+            encrypted_data[field] = data[field]
+
     # Adding JWT unencrypted
     if "jwt" in data:
         encrypted_data["jwt"] = data["jwt"]

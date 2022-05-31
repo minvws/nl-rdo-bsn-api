@@ -31,7 +31,8 @@ jobs:
         run: cd /usr/local/monster/current; source .venv/bin/activate; pip install -U pip; pip install -r requirements.txt
 
       - name: Create archive
-        run: cd /usr/local/monster/current/; tar -czf /home/runner/work/monster/monster/monster_venv_${{ env.RELEASE_VERSION }}.tar.gz .venv
+        run: tar -czf ${{github.workspace}}/monster_venv_${{ env.RELEASE_VERSION }}.tar.gz .venv
+        working-directory: /usr/local/monster/current
 
       - name: Upload venv tar
         uses: actions/upload-artifact@v1

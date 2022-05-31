@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<wsdl:definitions xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tm="http://microsoft.com/wsdl/mime/textMatching/" xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:mime="http://schemas.xmlsoap.org/wsdl/mime/" xmlns:tns="http://CIBG.SBV.Interface.XIS.Webservice/dec14" xmlns:s="http://www.w3.org/2001/XMLSchema" xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/" xmlns:http="http://schemas.xmlsoap.org/wsdl/http/" targetNamespace="http://CIBG.SBV.Interface.XIS.Webservice/dec14" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/">
+<wsdl:definitions xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tm="http://microsoft.com/wsdl/mime/textMatching/" xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:mime="http://schemas.xmlsoap.org/wsdl/mime/" xmlns:tns="http://CIBG.SBV.Interface.XIS.Webservice/mrt21" xmlns:s="http://www.w3.org/2001/XMLSchema" xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/" xmlns:http="http://schemas.xmlsoap.org/wsdl/http/" targetNamespace="http://CIBG.SBV.Interface.XIS.Webservice/mrt21" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/">
   <wsdl:types>
-    <s:schema elementFormDefault="qualified" targetNamespace="http://CIBG.SBV.Interface.XIS.Webservice/dec14">
+    <s:schema elementFormDefault="qualified" targetNamespace="http://CIBG.SBV.Interface.XIS.Webservice/mrt21">
       <s:element name="OpvragenPersoonsgegevens">
         <s:complexType>
           <s:sequence>
@@ -131,7 +131,7 @@
   <wsdl:binding name="OpvragenPersoonsgegevensSoap" type="tns:OpvragenPersoonsgegevensSoap">
     <soap:binding transport="http://schemas.xmlsoap.org/soap/http" />
     <wsdl:operation name="OpvragenPersoonsgegevens">
-      <soap:operation soapAction="http://CIBG.SBV.Interface.XIS.Webservice/dec14/OpvragenPersoonsgegevens" style="document" />
+      <soap:operation soapAction="http://CIBG.SBV.Interface.XIS.Webservice/mrt21/OpvragenPersoonsgegevens" style="document" />
       <wsdl:input>
         <soap:body use="literal" />
       </wsdl:input>
@@ -142,7 +142,7 @@
   </wsdl:binding>
   <wsdl:service name="OpvragenPersoonsgegevens">
     <wsdl:port name="OpvragenPersoonsgegevensSoap" binding="tns:OpvragenPersoonsgegevensSoap">
-      <soap:address location="https://webservice.sbv-z.nl/cibg.sbv.interface.xis.webservice.dec14/opvragenpersoonsgegevens.asmx" />
+      <soap:address location="https://webservice.sbv-z.nl/cibg.sbv.interface.xis.webservice.mrt21/opvragenpersoonsgegevens.asmx" />
     </wsdl:port>
   </wsdl:service>
 </wsdl:definitions>

@@ -15,6 +15,7 @@ def read_file(path: Union[str, Path], encoding: str = "UTF-8") -> str:
 
 def test_get_pii_happy_flow(requests_mock, current_path, client):
     config.config["DEFAULT"]["APP_MODE"] = "HKVI"
+    config.config["DEFAULT"]["BSN_SERVICE"] = "SBVZ"
     requests_mock.post(
         url=RVIG_URL, text=read_file(f"{current_path}/rvig/999995571.xml")
     )
@@ -77,6 +78,7 @@ def test_get_pii_happy_flow(requests_mock, current_path, client):
 
 def test_get_pii_marriage_flow(requests_mock, current_path, client):
     config.config["DEFAULT"]["APP_MODE"] = "HKVI"
+    config.config["DEFAULT"]["BSN_SERVICE"] = "SBVZ"
     requests_mock.post(
         url=RVIG_URL, text=read_file(f"{current_path}/rvig/999995571_marriage.xml")
     )
@@ -139,6 +141,7 @@ def test_get_pii_marriage_flow(requests_mock, current_path, client):
 
 def test_get_pii_marriage_flow_extra(requests_mock, current_path, client):
     config.config["DEFAULT"]["APP_MODE"] = "HKVI"
+    config.config["DEFAULT"]["BSN_SERVICE"] = "SBVZ"
     requests_mock.post(
         url=RVIG_URL, text=read_file(f"{current_path}/rvig/999995571_marriage_710.xml")
     )

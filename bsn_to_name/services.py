@@ -31,8 +31,7 @@ def request_name_from_bsn(
         return validate_bsn_result(fake_data.FAKE_DATA, date_of_birth, postal_code)
 
     bsn_result = None
-    if config["DEFAULT"]["APP_MODE"].lower() == "zkvi":
-        # For ZKVI use SBVZ
+    if config["DEFAULT"]["BSN_SERVICE"].upper() == "SBVZ":
         try:
             bsn_service = BSNOpvragenService()
             bsn_result = bsn_service.request(bsn)
@@ -43,9 +42,7 @@ def request_name_from_bsn(
             raise exceptions.BsnNotFoundException(
                 "BSN: Person not found or received other error messages"
             ) from error
-
-    else:
-        # For everything else: use RVIG
+    elif config["DEFAULT"]["BSN_SERVICE"].upper() == "RVIG":
         try:
             bsn_result = rvig.get_pii_from_rvig(bsn)
         except exceptions.ConnectionErrorException as error:
@@ -55,12 +52,17 @@ def request_name_from_bsn(
             raise exceptions.BsnNotFoundException(
                 "BSN: Person not found or received other error messages"
             ) from error
+    else:
+        raise Exception("Unsupported BSN Service configured")
 
     # Double check for not found exception
     if (
         not bsn_result
-        or not bsn_result["Voornamen"]
-        or not bsn_result["Voornamen"].Werkelijk
+        or (not bsn_result["Voornamen"] and not bsn_result["Geslachtsnaam"])
+        or (
+            not bsn_result["Voornamen"].Werkelijk
+            and not bsn_result["Geslachtsnaam"].Werkelijk
+        )
     ):
         raise exceptions.BsnNotFoundException(
             "BSN: Person not found or received other error messages"

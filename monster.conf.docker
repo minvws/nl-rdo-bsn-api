@@ -1,5 +1,6 @@
 [DEFAULT]
 APP_MODE=ZKVI
+BSN_SERVICE=SBVZ
 
 # Note: SBVZ will be ignored when app_mode is not ZKVI
 # SBVZ/BVBSN communication settings

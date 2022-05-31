@@ -359,7 +359,7 @@ def test_validate_request(client, test_db):
         "organisation": "12345678",
         "admin_email": "testadmin@rijksoverheid.nl",
         "admin_name": "test admin",
-        "activity_code": "[oid],Monster,010001,'Inzage bsn bij SVZB'",
+        "activity_code": "[oid],Monster,010001,'Inzage bsn bij SBVZ'",
         "authorization": "uzi-pas/client-cert/access_token",
         "consent_profile": "Geen bijzonderheden",
         "access_control": "TTTF",
@@ -445,6 +445,7 @@ def test_no_date_of_birth_provided_but_postal_code(
     client, test_db, redis_connection, caplog
 ):
     config.config["DEFAULT"]["APP_MODE"] = "ZKVI"
+    config.config["DEFAULT"]["BSN_SERVICE"] = "SBVZ"
     os.environ["UNIT_TEST_JWT_SUB"] = str(uuid.uuid4())
     private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
     private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
@@ -541,7 +542,7 @@ def test_no_date_of_birth_provided_but_postal_code(
         "organisation": "12345678",
         "admin_email": "testadmin@rijksoverheid.nl",
         "admin_name": "test admin",
-        "activity_code": "[oid],Monster,010001,'Inzage bsn bij SVZB'",
+        "activity_code": "[oid],Monster,010001,'Inzage bsn bij SBVZ'",
         "authorization": "uzi-pas/client-cert/access_token",
         "consent_profile": "Geen bijzonderheden",
         "access_control": "TTTF",
@@ -571,6 +572,7 @@ def test_no_date_of_birth_provided_but_postal_code(
 
 def test_lookup_bsn(client, test_db, caplog, redis_connection):
     config.config["DEFAULT"]["APP_MODE"] = "ZKVI"
+    config.config["DEFAULT"]["BSN_SERVICE"] = "SBVZ"
     os.environ["UNIT_TEST_JWT_SUB"] = str(uuid.uuid4())
     private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
     private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
@@ -667,7 +669,7 @@ def test_lookup_bsn(client, test_db, caplog, redis_connection):
         "organisation": "12345678",
         "admin_email": "testadmin@rijksoverheid.nl",
         "admin_name": "test admin",
-        "activity_code": "[oid],Monster,010001,'Inzage bsn bij SVZB'",
+        "activity_code": "[oid],Monster,010001,'Inzage bsn bij SBVZ'",
         "authorization": "uzi-pas/client-cert/access_token",
         "consent_profile": "Geen bijzonderheden",
         "access_control": "TTTF",
@@ -698,6 +700,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
     private_key = get_test_rawkey_from_file("secrets/zkvi.priv")
     # Setting APP_MODE to something else than ZKVI
     config.config["DEFAULT"]["APP_MODE"] = "HKVI"
+    config.config["DEFAULT"]["BSN_SERVICE"] = "RVIG"
     os.environ["UNIT_TEST_JWT_SUB"] = str(uuid.uuid4())
     private_key = nacl.public.PrivateKey(private_key, encoder=Base64Encoder)
     public_key = private_key.public_key
@@ -860,7 +863,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
         "organisation": "12345678",
         "admin_email": "testadmin@rijksoverheid.nl",
         "admin_name": "test admin",
-        "activity_code": "[oid],Monster,010001,'Inzage bsn bij SVZB'",
+        "activity_code": "[oid],Monster,010001,'Inzage bsn bij SBVZ'",
         "authorization": "uzi-pas/client-cert/access_token",
         "consent_profile": "Geen bijzonderheden",
         "access_control": "TTTF",
@@ -890,6 +893,7 @@ def test_lookup_bsn_rvig(client, test_db, caplog, redis_connection):
 def test_lookup_bsn_with_dossier_data(client, test_db, test_config, redis_connection):
     # Make a hash
     config.config["DEFAULT"]["APP_MODE"] = "ZKVI"
+    config.config["DEFAULT"]["BSN_SERVICE"] = "SBVZ"
     os.environ["UNIT_TEST_JWT_SUB"] = str(uuid.uuid4())
     initial_hash = "00000001219700501Achternaam"
     bsn_external = nacl.hash.blake2b(

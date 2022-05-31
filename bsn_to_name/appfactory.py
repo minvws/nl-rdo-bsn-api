@@ -67,6 +67,16 @@ def configure(test_config) -> None:
     if len(config["DEFAULT"]["dossier_static_salt"]) > 16:
         raise SystemError("dossier_static_salt must be no longer than 16 bytes!")
 
+    if not config["DEFAULT"].get("BSN_SERVICE"):
+        raise SystemError("BSN_SERVICE should be set to SBVZ or RVIG")
+
+    if config["DEFAULT"]["BSN_SERVICE"].upper() == "SBVZ":
+        logger.warning("Monster will use SBVZ")
+    elif config["DEFAULT"]["BSN_SERVICE"].upper() == "RVIG":
+        logger.warning("Monster will use RVIG")
+    else:
+        raise SystemError("BSN_SERVICE should be set to SBVZ or RVIG")
+
     if not config["DEFAULT"].get("APP_MODE"):
         # App mode not defined, defaulting to ZKVI
         config["DEFAULT"]["APP_MODE"] = "ZKVI"
@@ -74,11 +84,7 @@ def configure(test_config) -> None:
         logger.warning("Monster will use SBVZ and attempt to look for dossiers")
 
     if config["DEFAULT"]["APP_MODE"].lower() == "zkvi":
-        logger.warning("ZKVI mode")
-        logger.warning("Monster will use SBVZ and attempt to look for dossiers")
-    else:
-        logger.warning("Other APP_MODE has been enabled")
-        logger.warning("Monster will use RVIG and will not look for dossiers")
+        logger.warning("Monster will attempt to look for dossiers")
 
     if "ENABLED" in config["JWT"] and config["JWT"]["ENABLED"].lower() == "true":
         logger.warning("JWT mode is enabled")
@@ -236,7 +242,7 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
             "organisation": organisation,
             "admin_email": admin_email,
             "admin_name": admin_name,
-            "activity_code": "[oid],Monster,010001,'Inzage bsn bij SVZB'",
+            "activity_code": "[oid],Monster,010001,'Inzage bsn bij SBVZ'",
             "authorization": "uzi-pas/client-cert/access_token",
             "consent_profile": "Geen bijzonderheden",
             "access_control": "TTTF",

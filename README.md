@@ -19,21 +19,23 @@ Monster uses SBV-Z (Sectorale Berichtenvoorziening in de Zorg) or RVIG (Rijksdie
 1. Copy monster.conf.example file and rename to monster.conf
 
 2. Set the correct APP_MODE based on your usecase:
-ZKVI: SBV-Z api will be used
-RVIG api will be used when APP_MODE is not ZKVI
+ZKVI: Stored dossiers will be added to the bsn result
 
-3. Set the `ACCESS_TOKEN`, it must be between 64 and 255 characters long.
+3. Set the correct BSN_SERVICE based on your usecase:
+SBVZ / RVIG
 
-4. Create the `BSN_LOOKUP_KEY` ec key. You can use the /tools/setup_keys.sh (make keys-dev)
+4. Set the `ACCESS_TOKEN`, it must be between 64 and 255 characters long.
+
+5. Create the `BSN_LOOKUP_KEY` ec key. You can use the /tools/setup_keys.sh (make keys-dev)
 This key is used to decrypt the incoming request (Give monster the public key and your other application the private key)
 
-5. Create the `AUDIT_DB_KEY`. You can use the /tools/setup_keys.sh (make keys-dev).
+6. Create the `AUDIT_DB_KEY`. You can use the /tools/setup_keys.sh (make keys-dev).
 Public key to encrypt audit trails in the provided database in the audit_trails table.
 
-6. Create the `DOSSIER_DB_KEY`.
+7. Create the `DOSSIER_DB_KEY`.
 Private key to decrypt dossier data from backend_db database, monster needs to return information from additional dossiers
 
-7. Set database settings:
+8. Set database settings:
 Monster uses a database for the following reasons:
 - To write audit trails (see [here](https://github.com/91divoc-ln/documentatie/wiki/Beleid-Verslaglegging-en-monitoren) for full spec)
 - To search for personal medical dossiers (in ZKVI mode)
@@ -46,11 +48,11 @@ DB_USER=monster
 DB_PASS=monster
 ```
 
-8. Enable / Disable JWT mode
+9. Enable / Disable JWT mode
 
 If you don't need inge-4 access tokens set `[JWT] ENABLED` to false
 
-9. (only when JWT tokens are enabled) Set database settings for Redis
+10. (only when JWT tokens are enabled) Set database settings for Redis
 ```
 [REDIS]
 # Redis database will be used to store encrypted access_token + BSN 
@@ -59,7 +61,7 @@ PORT=6379
 SSL_ENABLED=disable
 ```
 
-9. Run monster: `make run`
+11. Run monster: `make run`
 
 # More information about Monster.conf
 

@@ -55,17 +55,25 @@ def configure(test_config) -> None:
     validate_configured_access_token()
     validate_database_connection()
 
-    keys = ["DOSSIER_DB_KEY", "BSN_LOOKUP_KEY"]
-    for key in keys:
-        if not os.path.exists(config["DEFAULT"][key]):
-            raise SystemError(f"{key} is not defined. configure it.")
+    if not config["DEFAULT"].get("APP_MODE"):
+        # App mode not defined, defaulting to ZKVI
+        config["DEFAULT"]["APP_MODE"] = "ZKVI"
+        logger.warning("[DEFAULT][APP_MODE] not defined, defaulting to ZKVI")
+        logger.warning("Monster will use SBVZ and attempt to look for dossiers")
 
-    if not config["DEFAULT"].get("dossier_static_salt"):
-        raise SystemError("dossier_static_salt is not defined in monster.conf!")
+    if not os.path.exists(config["DEFAULT"]["BSN_LOOKUP_KEY"]):
+        raise SystemError("BSN_LOOKUP_KEY is not defined. configure it.")
 
-    # Check if dossier static salt is configured correctly
-    if len(config["DEFAULT"]["dossier_static_salt"]) > 16:
-        raise SystemError("dossier_static_salt must be no longer than 16 bytes!")
+    if config["DEFAULT"]["APP_MODE"].lower() == "zkvi":
+        if not os.path.exists(config["DEFAULT"]["DOSSIER_DB_KEY"]):
+            raise SystemError("DOSSIER_DB_KEY is not defined. configure it.")
+
+        if not config["DEFAULT"].get("dossier_static_salt"):
+            raise SystemError("dossier_static_salt is not defined in monster.conf!")
+
+        # Check if dossier static salt is configured correctly
+        if len(config["DEFAULT"]["dossier_static_salt"]) > 16:
+            raise SystemError("dossier_static_salt must be no longer than 16 bytes!")
 
     if not config["DEFAULT"].get("BSN_SERVICE"):
         raise SystemError("BSN_SERVICE should be set to SBVZ or RVIG")
@@ -76,12 +84,6 @@ def configure(test_config) -> None:
         logger.warning("Monster will use RVIG")
     else:
         raise SystemError("BSN_SERVICE should be set to SBVZ or RVIG")
-
-    if not config["DEFAULT"].get("APP_MODE"):
-        # App mode not defined, defaulting to ZKVI
-        config["DEFAULT"]["APP_MODE"] = "ZKVI"
-        logger.warning("[DEFAULT][APP_MODE] not defined, defaulting to ZKVI")
-        logger.warning("Monster will use SBVZ and attempt to look for dossiers")
 
     if config["DEFAULT"]["APP_MODE"].lower() == "zkvi":
         logger.warning("Monster will attempt to look for dossiers")
@@ -145,6 +147,13 @@ def validate_request(request_data) -> Optional[Tuple[Any, int]]:
     return None
 
 
+def redacted_log(data):
+    if config["DEFAULT"].getboolean("LOG_PII", False):
+        return data
+
+    return "<pii_redacted>"
+
+
 def create_app(test_config=None):  # pylint: disable=too-many-statements
     config_section = "DEFAULT"
 
@@ -165,41 +174,35 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
         Note: Lookup to BSN api without 'fake data' setting
         (using the cert provided in the config file)
         """
-
+        json_response = {"healthy": False}
         try:
-            config_section = "DEFAULT"
+            fake_sbvz = (
+                config[config_section].get("USE_FAKE_SBVZ_DATA", "").lower() == "true"
+            )
             health_bsn = config[config_section].get("HEALTH_BSN", "999990007")
             health_date_of_birth = config[config_section].get(
                 "HEALTH_DATE_OF_BIRTH", "19500102"
             )
             bsn_result = services.request_name_from_bsn(
-                health_bsn, health_date_of_birth, None, False
+                health_bsn, health_date_of_birth, None, fake_sbvz
             )
-        # pylint: disable=broad-except
+            if fake_sbvz:
+                json_response["FAKE_SBVZ"] = True
+
+            # pylint: disable=broad-except
         except Exception as error:
-            return (
-                jsonify(
-                    {
-                        "healthy": False,
-                        "errors": [f"Failed to get bsn_result: {error}"],
-                    }
-                ),
-                HTTPStatus.BAD_REQUEST,
-            )
-
+            json_response["errors"] = [f"Failed to get bsn_result: {error}"]
+            return jsonify(json_response), HTTPStatus.BAD_REQUEST
         if not bsn_result:
-            return (
-                jsonify({"healthy": False, "errors": ["Failed to get bsn_result"]}),
-                HTTPStatus.BAD_REQUEST,
-            )
-
+            json_response["errors"] = ["Failed to get bsn_result"]
+            return jsonify(json_response), HTTPStatus.BAD_REQUEST
         if not bsn_result.get("firstNames"):
-            return (
-                jsonify({"healthy": False, "errors": ["Failed to get bsn_result"]}),
-                HTTPStatus.BAD_REQUEST,
-            )
+            json_response["errors"] = ["Failed to get bsn_result"]
+            return jsonify(json_response), HTTPStatus.BAD_REQUEST
+        json_response["healthy"] = True
+        json_response["errors"] = []
 
-        return jsonify({"healthy": True, "errors": []}), HTTPStatus.OK
+        return jsonify(json_response), HTTPStatus.OK
 
     @app.route("/", methods=["GET"])
     def verification_app_is_running():  # pylint: disable=unused-variable
@@ -234,6 +237,8 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
         }
 
         # Safe to log to syslog, bsn request will be logged to audit DB
+        bsnsvc = config["DEFAULT"].get("BSN_SERVICE")
+        env = os.environ.get("FLASK_ENV")
         request_log = {
             "user_email": user_email,
             "user_name": user_name,
@@ -242,11 +247,11 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
             "organisation": organisation,
             "admin_email": admin_email,
             "admin_name": admin_name,
-            "activity_code": "[oid],Monster,010001,'Inzage bsn bij SBVZ'",
+            "activity_code": f"[oid],Monster,010001,'Inzage bsn bij {bsnsvc}'",
             "authorization": "uzi-pas/client-cert/access_token",
             "consent_profile": "Geen bijzonderheden",
             "access_control": "TTTF",
-            "source": "prod/svbz",
+            "source": f"{env}/{bsnsvc.lower()}",
             "relation": "onbekend",
         }
 
@@ -257,9 +262,9 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
         for field in fields:
             if not fields[field]:
                 logger.info(
-                    "Incomplete request attemped, missing field: %s " "User info: %s",
+                    "Incomplete request attemped, missing field: %s  User info: %s",
                     field,
-                    request_log,
+                    redacted_log(request_log),
                 )
                 return (
                     jsonify({"errors": ["Missing parameters in request"]}),
@@ -270,7 +275,7 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
             logger.info(
                 "Incomplete request attemped, "
                 "missing date_of_birth or postal_code. User info: %s",
-                request_log,
+                redacted_log(request_log),
             )
             return (
                 jsonify({"errors": ["Missing parameters in request"]}),
@@ -302,13 +307,18 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
 
         # Validate access token
         if validate_request(request_data):
-            logger.info("UNAUTHORIZED request. READ. User info: %s", request_log)
+            logger.info(
+                "UNAUTHORIZED request. READ. User info: %s", redacted_log(request_log)
+            )
             services.create_audit_trail(
                 "UNAUTHORIZED request made", request_database_trail, "READ", False
             )
             return validate_request(request_data)
 
-        logger.info("attemped to request information. READ. User info: %s", request_log)
+        logger.info(
+            "attemped to request information. READ. User info: %s",
+            redacted_log(request_log),
+        )
         services.create_audit_trail(
             "User attemped to request information", request_database_trail, "READ", True
         )
@@ -338,6 +348,12 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
             return (
                 jsonify({"errors": ["BSN does not exists"]}),
                 HTTPStatus.NOT_FOUND,
+            )
+        except exceptions.BsnFormat as error:
+            logger.warning("Incorrect bsn format %s", error)
+            return (
+                jsonify({"errors": ["BSN does not match format"]}),
+                HTTPStatus.BAD_REQUEST,
             )
         except Exception as error:  # pylint: disable=broad-except
             logger.warning("Server error %s", error)
@@ -374,8 +390,8 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
                 for dossier in dossiers:  # pylint: disable=unused-variable
                     logger.info(
                         "exported dossier: READ identityhash: %s User info: %s",
-                        bsn_external,
-                        request_log,
+                        redacted_log(bsn_external),
+                        redacted_log(request_log),
                     )
                     services.create_audit_trail(
                         "exported dossier",
@@ -409,7 +425,10 @@ def create_app(test_config=None):  # pylint: disable=too-many-statements
             )
 
         # create a new audit trail
-        logger.info("Sucessfully exported information. READ User info: %s", request_log)
+        logger.info(
+            "Sucessfully exported information. READ User info: %s",
+            redacted_log(request_log),
+        )
         services.create_audit_trail(
             "Successfully exported information",
             request_database_trail,

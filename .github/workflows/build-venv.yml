@@ -14,10 +14,12 @@ jobs:
     steps:
       - name: Set env
         run: echo "RELEASE_VERSION=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
-      - uses: actions/checkout@v1
+
+      - uses: actions/checkout@v3
 
       - name: prep
         run: sudo mkdir -p /usr/local/monster/current/
+
       - name: prep chown
         run: sudo chown `id -u`:`id -g` /usr/local/monster/current/
 

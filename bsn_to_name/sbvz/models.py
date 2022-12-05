@@ -25,7 +25,7 @@ def validate_bsn(bsn: str) -> Tuple[bool, str]:
     if _BSN_REGEX.fullmatch(bsn) is None:
         return False, "bsn voldoet niet aan format"
 
-    tot = sum([int(dec) * mul for dec, mul in zip(bsn, range(9, 1, -1))])
+    tot = sum(int(dec) * mul for dec, mul in zip(bsn, range(9, 1, -1)))
     # Add the last digit * -1
     tot += int(bsn[8]) * -1
     # result should be divisible by eleven

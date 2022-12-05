@@ -177,7 +177,7 @@ class BSNOpvragenService(AbstractSecureSOAPService):
     def request(self, bsn: str) -> Dict[str, Resultaat]:
         okay, error = validate_bsn(bsn)
         if not okay:
-            raise exceptions.ErrorMessageException(error)
+            raise exceptions.BsnFormat(error)
 
         message = self.factory.OpvragenPersoonsgegevensVraagBericht(
             # fmt: off

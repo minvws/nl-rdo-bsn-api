@@ -10,6 +10,10 @@ class BsnNoMatchWithPostalCode(Exception):
     pass
 
 
+class BsnFormat(Exception):
+    pass
+
+
 class ErrorMessageException(Exception):
     pass
 

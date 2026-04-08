@@ -6,5 +6,5 @@ coverage
 pip-tools
 requests-mock
 mypy
-pylint==2.15.5
+pylint
 testcontainers

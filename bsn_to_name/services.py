@@ -160,7 +160,6 @@ def create_bsn_external(bsn: str, second_hash_element: str, surname: str):
 
 
 def request_dossiers_from_bsn(bsn_external: str) -> Tuple[dict, str]:
-
     out = []
     # Connect to database
     with database.connect().cursor() as cursor:

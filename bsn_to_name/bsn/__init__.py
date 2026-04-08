@@ -8,7 +8,6 @@ from bsn_to_name.bsn.models import Melding, Resultaat, validate_bsn
 
 from bsn_to_name import exceptions
 
-
 _OPVRAGENPERSOONSGEGEVENS_WSDL = "opvragenpersoonsgegevens.wsdl"
 
 _ZOEKPADEN = [

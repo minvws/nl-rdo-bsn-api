@@ -158,9 +158,7 @@ def redis_db_container(test_config):
     redis_container = RedisContainer()
     redis_container.start()
     config.config["REDIS"]["HOST"] = redis_container.get_container_host_ip()
-    config.config["REDIS"]["PORT"] = redis_container.get_exposed_port(
-        redis_container.port_to_expose
-    )
+    config.config["REDIS"]["PORT"] = str(redis_container.get_exposed_port(6379))
     print("Running redis service")
     yield redis_container
     redis_container.stop()

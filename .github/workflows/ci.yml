@@ -1,21 +1,25 @@
-# This workflow will install Python dependencies, run tests and lint with a single version of Python
-# For more information see: https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions
+name: CI
 
-name: Python application
+on: 
+  workflow_dispatch:
+  push:
+    branches: [ develop, main ]
+  pull_request:
 
-on: [ push, pull_request ]
+env:
+  PYTHON_VERSION: 3.11
 
 jobs:
   code-quality:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-24.04
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v6
 
-      - name: Set up Python 3.8
-        uses: actions/setup-python@v4
+      - name: Set up Python
+        uses: actions/setup-python@v6
         with:
-          python-version: 3.8
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip' # caching pip dependencies
 
       - name: Install dependencies
@@ -31,8 +35,9 @@ jobs:
 
       - name: Audit with bandid
         run: make audit
+  
   tests:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-24.04
 
     services:
       postgres:
@@ -46,15 +51,15 @@ jobs:
         options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v6
 
       - name: grant database permissions
         run: PGPASSWORD=postgres psql -U postgres -d postgres -h 127.0.0.1 -p 5432 <<< "CREATE ROLE monster; ALTER ROLE monster WITH PASSWORD 'monster'; ALTER ROLE monster WITH LOGIN; CREATE DATABASE test_monster;"
 
-      - name: Set up Python 3.8
-        uses: actions/setup-python@v4
+      - name: Set up Python
+        uses: actions/setup-python@v6
         with:
-          python-version: 3.8
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip' # caching pip dependencies
 
       - name: Install dependencies
@@ -89,3 +94,29 @@ jobs:
 
       - name: Test with unittest
         run: HARRIE_RUNNER=GITHUB_ACTION SOFTHSM2_CONF=$(pwd)/softhsm2.conf make test
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage.xml
+
+     
+  sonar:
+    name: SonarCloud
+    runs-on: ubuntu-24.04
+    needs: tests
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Download coverage report
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage
+      - name: Run SonarQube scan
+        uses: minvws/action-sonarqube@v1
+        with:
+          sonar-token: ${{ secrets.SONAR_TOKEN }}
+          allow-run-on-dependabot: true

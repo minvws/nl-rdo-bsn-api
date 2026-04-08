@@ -4,7 +4,6 @@ from bsn_to_name import config, exceptions, services
 
 
 def test_validate_bsn_result_rvig(caplog, fake_rvig_data):
-
     # Should return valid results
     result = services.validate_bsn_result(fake_rvig_data, None, "1234")
     assert result == {
@@ -33,7 +32,6 @@ def test_validate_bsn_result_rvig(caplog, fake_rvig_data):
 
 
 def test_validate_bsn_result_rvig_without_location(caplog, fake_rvig_data):
-
     # Should return valid results
     del fake_rvig_data["Woonplaatsnaam"]
     assert not fake_rvig_data.get("Woonplaatsnaam")
@@ -64,7 +62,6 @@ def test_validate_bsn_result_rvig_without_location(caplog, fake_rvig_data):
 
 
 def test_validate_bsn_result_rvig_empty_location(caplog, fake_rvig_data):
-
     # Should return valid results
     fake_rvig_data["Woonplaatsnaam"] = None
     result = services.validate_bsn_result(fake_rvig_data, None, "1234")
@@ -94,7 +91,6 @@ def test_validate_bsn_result_rvig_empty_location(caplog, fake_rvig_data):
 
 
 def test_validate_bsn_result_rvig_empty_gemeentevaninschrijving(caplog, fake_rvig_data):
-
     # Should return valid results
     fake_rvig_data["Woonplaatsnaam"] = None
     fake_rvig_data["GemeenteVanInschrijving"] = None

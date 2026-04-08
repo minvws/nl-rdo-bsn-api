@@ -1,21 +1,20 @@
 name: Rebuild python virtual env
 
 on:
-  create:
-    tags:
-      - v*
   push:
     branches: [ rebuild-venv ]
+    tags:
+      - v*
 
 
 jobs:
   build:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Set env
         run: echo "RELEASE_VERSION=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
 
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v6
 
       - name: prep
         run: sudo mkdir -p /usr/local/monster/current/
@@ -37,7 +36,7 @@ jobs:
         working-directory: /usr/local/monster/current
 
       - name: Upload venv tar
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v7
         with:
           name: monster_venv_${{ env.RELEASE_VERSION }}
           path: monster_venv_${{ env.RELEASE_VERSION }}.tar.gz

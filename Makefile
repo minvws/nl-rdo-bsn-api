@@ -17,15 +17,15 @@ clean:  ## Remove the virtual environment
 	@rm -rf .venv
 
 run: venv
-	. .venv/bin/activate && export FLASK_APP=bsn_to_name.appfactory && export FLASK_ENV=development && python -m flask run -h 0.0.0.0
+	. .venv/bin/activate && export FLASK_APP=bsn_to_name.appfactory && export FLASK_ENV=development && python3 -m flask run -h 0.0.0.0
 
 run-prod: venv
-	. .venv/bin/activate && export FLASK_APP=bsn_to_name.appfactory && export FLASK_ENV=production && python -m flask run -h 0.0.0.0
+	. .venv/bin/activate && export FLASK_APP=bsn_to_name.appfactory && export FLASK_ENV=production && python3 -m flask run -h 0.0.0.0
 
 wsgi: venv
 	# Test if the wsgi file starts an app. The app.run should not be called.
 	# See: https://flask.palletsprojects.com/en/1.1.x/deploying/mod_wsgi/#creating-a-wsgi-file
-	. .venv/bin/activate; python wsgi.py
+	. .venv/bin/activate; python3 wsgi.py
 
 audit: venv
     # Checking for trivial security issues
@@ -64,17 +64,17 @@ pip-compile-upgrade:
 	. .venv/bin/activate; python3 -m piptools compile requirements-dev.in --upgrade
 
 test: venv ## Run unittests
-	. .venv/bin/activate; coverage run -m pytest -vv
+	. .venv/bin/activate; coverage run -m pytest -vv && coverage xml
 
 test-report: venv
 	. .venv/bin/activate; coverage report
 
 testcase: venv ## Perform a single testcase, for example make testcase case=my_test
 	# add -s to pytest to see live debugging output, add --full-trace  for full tracing of errors.
-	@. .venv/bin/activate; python -m pytest -s -vvv -k ${case}
+	@. .venv/bin/activate; python3 -m pytest -s -vvv -k ${case}
 
 keys-dev:
-	./tools/setup_keys.sh && ./tools/setup_hsm_keys.sh
+	python3 ./tools/setup_keys.py && ./tools/setup_hsm_keys.sh && openssl genrsa -out secrets/private_unencrypted.pem 2048
 
 create-dossier:
-	@. .venv/bin/activate; python tools/create_dummy_dossier.py
+	@. .venv/bin/activate; python3 tools/create_dummy_dossier.py

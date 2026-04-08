@@ -252,7 +252,6 @@ def _unpack_rvig_result(result):
                 # Categorie 08    Verblijfplaats
                 if categorievoorkomen.categorienummer == 8:
                     for element in categorievoorkomen.elementen.item:
-
                         # 1110          Straatnaam
                         if element.nummer == 1110:
                             street_name = element.waarde or street_name

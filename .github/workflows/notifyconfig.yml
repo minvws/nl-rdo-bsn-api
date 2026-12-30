@@ -17,7 +17,7 @@ jobs:
         run: git diff main~1:monster.conf.example monster.conf.example > monster.conf.diff
 
       - name: Send mail
-        uses: dawidd6/action-send-mail@v16
+        uses: dawidd6/action-send-mail@v25
         with:
           server_address: smtp.prolocation.net
           server_port: 587
